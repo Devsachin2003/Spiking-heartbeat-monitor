@@ -130,3 +130,9 @@ See `docs/ROLE3_HANDOFF.md`, `docs/baseline_methods.md`, and `docs/GIT_WORKFLOW.
 `notebooks/baseline_demo.ipynb` imports the unchanged model and shared-trainer
 entry point. Its executable cells use synthetic inputs and do not train a model.
 See the root README for the common project structure and execution order.
+
+## Preparation while data is pending
+
+- [Study notes and presentation script](docs/baseline_study_notes.md) explain the model, training and limitations.
+- [Results template](docs/baseline_results_template.md) is ready for actual experiment evidence; pending values are not zero.
+- [Execution plan](docs/role3_execution_plan.md) lists the next steps when shared inputs arrive.

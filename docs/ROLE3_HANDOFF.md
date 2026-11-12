@@ -92,3 +92,8 @@ please confirm fixed epochs for both models or add the planned validation
 selection and patience-five early stopping. My baseline methods and operation
 counts are ready. I will run the real-data checks and final baseline experiment
 once those shared inputs are available.”
+
+## Additional preparation
+
+The results template, study notes/presentation script and staged execution plan
+are available alongside this handoff. They contain no new real-data claims.
