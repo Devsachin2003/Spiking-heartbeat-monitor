@@ -218,3 +218,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ECG data and Role 3 experiment artifacts (share separately, not in Git).
+data/
+runs/
+*.pt
+*.pth
+.DS_Store

@@ -1,0 +1,3 @@
+# Current verified Role 3 dependencies. Extend with teammates' actual requirements.
+-r requirements_role3.txt
+# Optional notebook environment: install jupyterlab separately if needed.
