@@ -1,0 +1,38 @@
+{
+  "purpose": "Full-data integration diagnostic; final epoch, not validation-selected",
+  "train_beats": 67047,
+  "epochs": 1,
+  "training_seconds": 97.90238175005652,
+  "printed_training_losses": [
+    0.5826
+  ],
+  "finite_gradient_calls": {
+    "fc1.weight": 1048,
+    "fc1.bias": 1048,
+    "fc2.weight": 1048,
+    "fc2.bias": 1048,
+    "fc3.weight": 1048,
+    "fc3.bias": 1048
+  },
+  "nonzero_gradient_calls": {
+    "fc1.weight": 1048,
+    "fc1.bias": 1048,
+    "fc2.weight": 1048,
+    "fc2.bias": 1048,
+    "fc3.weight": 1048,
+    "fc3.bias": 1048
+  },
+  "parameter_tensors_changed": [
+    "fc1.weight",
+    "fc1.bias",
+    "fc2.weight",
+    "fc2.bias",
+    "fc3.weight",
+    "fc3.bias"
+  ],
+  "checkpoint_reload_passed": true,
+  "checkpoint_sha256": "66320ee7015714a2d9c702885e8b35d5e96ecfb4fb81a4e08d15482b5a091dec",
+  "trainable_parameters": 8770,
+  "validation_evaluated": false,
+  "test_evaluated": false
+}
