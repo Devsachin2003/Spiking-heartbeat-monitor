@@ -1,0 +1,10 @@
+{
+  "mean": -0.14986297595652331,
+  "std": 0.43104363142040464,
+  "fit_split": "train",
+  "ddof": 0,
+  "computed_on": "all samples of all retained training windows",
+  "units": "mV",
+  "mode": "sample",
+  "protocol": "v1"
+}
