@@ -218,3 +218,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Role 1 data: raw and full processed data stay local; the small sample is shared
+# Raw MIT-BIH download and full processed data stay local (everyone rebuilds them).
+data/mitdb/
+data/processed/*
+# Keeping the small shared sample so teammates can start without downloading.
+!data/processed/v1_sample/

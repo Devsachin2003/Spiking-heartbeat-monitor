@@ -1,0 +1,20 @@
+{
+  "101": {
+    "skipped_symbols": {
+      "+": 1,
+      "~": 4,
+      "|": 4,
+      "Q": 2
+    },
+    "skipped_boundary": {
+      "N": 1
+    }
+  },
+  "106": {
+    "skipped_symbols": {
+      "~": 30,
+      "+": 41
+    },
+    "skipped_boundary": {}
+  }
+}
