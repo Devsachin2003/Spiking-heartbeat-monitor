@@ -225,3 +225,6 @@ data/mitdb/
 data/processed/*
 # Keeping the small shared sample so teammates can start without downloading.
 !data/processed/v1_sample/
+
+# Local training outputs and checkpoints
+runs/
