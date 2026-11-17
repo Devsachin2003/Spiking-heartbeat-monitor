@@ -1,36 +1,41 @@
-# Shared model training
+# Role 4 handoff: training with validation
 
-`fit()` trains either the SNN or the baseline, prints the loss after each epoch, and saves the trained weights.
+`train_eval.fit()` now accepts an optional `val_loader`. Pass it to select
+the best checkpoint by validation balanced accuracy. Training runs for up to
+30 epochs and stops after five consecutive epochs without improvement.
+Ties keep the earlier checkpoint.
 
-## What each role provides
+## Use it in your training code
 
-- **Role 1:** Implement `get_loaders(config)`. For the example below, return the loaders in `(train, val, test)` order. Also share the total counts of normal and abnormal beats in the **training split**, in `[normal_count, abnormal_count]` order.
-- **Roles 2 and 3:** Import and instantiate your own model, call Role 1’s function to get the training loader, and pass both to `fit()`. Use your actual module and class names. The model’s `forward()` interface is on slide 2.
+If you haven’t prepared the full MIT-BIH dataset yet, run this from the repo root:
 
-## How to use it
+```sh
+python data.py --download --prepare --check
+```
 
-In your training script or notebook, import Role 1’s `get_loaders` and use the config agreed with Role 1. Set class_counts to [normal_count, abnormal_count], using the totals Role 1 provides for the training split. Replace `YourModel()` with your model class.
+In your existing training code, pass your SNN or baseline instance as `model`
+and your PyTorch device as `device`.
 
 ```python
-import torch
+from data import get_class_counts, get_loaders
 from train_eval import fit
 
-torch.manual_seed(42)
-train_loader, _, _ = get_loaders(config)
-model = YourModel()
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+config = {"mode": "full", "batch_size": 64, "seed": 42}
+train_loader, val_loader, _ = get_loaders(config)
 
 fit(
     model,
     train_loader,
-    class_counts,
+    get_class_counts(config),
     device,
-    checkpoint_path="runs/snn/last.pt",
-    epochs=1,
-    lr=0.001
+    val_loader=val_loader,
+    checkpoint_path="runs/snn/best.pt",
 )
 ```
 
-`train_loader` is the local variable holding the training loader returned by `get_loaders(config)`. It hands `fit()` one batch at a time, with ECG windows in `batch["x"]` and labels in `batch["y"]`.
+For the baseline, use `runs/baseline/best.pt`. The runner saves the selected
+weights, epoch, and validation score to `best.pt`. It writes the per-epoch
+training loss and validation scores to `history.csv` in the same directory.
 
-Use `runs/baseline/last.pt` for the baseline. Start with `epochs=1` to check that training works. The optional `epochs` and `lr` arguments default to `30` and `0.001`.
+Existing calls without `val_loader` still save the final epoch’s weights
+to the requested path. For final test evaluation, load the selected `best.pt`.
