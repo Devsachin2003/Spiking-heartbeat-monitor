@@ -39,3 +39,17 @@ training loss and validation scores to `history.csv` in the same directory.
 
 Existing calls without `val_loader` still save the final epoch’s weights
 to the requested path. For final test evaluation, load the selected `best.pt`.
+
+## Evaluation outputs
+
+Role 4 uses `evaluate()` to load a selected checkpoint and export results
+for each model. It produces:
+
+- `predictions.csv` with
+  `beat_id,record_id,sample_index,y_true,y_pred,p_abnormal`
+  for Role 1's error analysis.
+- `metrics.json` with classification metrics and the confusion matrix.
+- `cost.json` with parameter counts and computational cost estimates.
+
+The evaluator has been checked using the SNN checkpoint and validation data.
+Final test evaluation follows selection of both models' checkpoints.
