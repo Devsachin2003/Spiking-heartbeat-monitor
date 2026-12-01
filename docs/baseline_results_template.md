@@ -1,4 +1,7 @@
-# Baseline results — pending real-data experiments
+# Baseline results — reusable template
+
+The completed Role 3 experiment is in [baseline_results.md](baseline_results.md).
+This file remains a blank template for future experiments, not the current status.
 
 This is a report template. **PENDING means unmeasured, not zero.** Populate it
 only from the agreed shared data/training/evaluation pipeline. Synthetic test

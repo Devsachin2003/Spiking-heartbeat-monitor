@@ -1,4 +1,8 @@
-# Role 3 execution plan
+# Role 3 reproduction and team closeout
+
+The baseline experiment is complete. See `docs/baseline_results.md` and
+`results/role3/README.md`. Steps 1–6 below describe reproduction in new run folders,
+not work still required for the supplied baseline.
 
 The data and shared trainer dependencies are available. Follow the exact commands
 in `README_ROLE3.md` from the team repository.
@@ -18,5 +22,5 @@ in `README_ROLE3.md` from the team repository.
    baseline results template, methods/results explanation and presentation.
 8. Push the verified Role 3 update, mark PR #2 ready for review, and merge after review.
 
-The new verification summary documents software/data/smoke checks. Full experiment
-and final comparison results remain pending; those are separate from integration.
+The final baseline checkpoint and results are supplied. Remaining team work is
+SNN finalization, error analysis, the combined report/presentation and PR review.

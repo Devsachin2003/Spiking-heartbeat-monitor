@@ -14,8 +14,8 @@ or battery-life advantage is claimed.
 | Role 4 | `train_eval.py` | Shared validation selection, early stopping and metric/cost exports |
 
 Role 1's loader and Role 4's validation/evaluation APIs are available. Both models
-must use the same data and runner. Final comparison still requires selected runs
-for both models and their held-out results. Follow each role's README; for SNN
+must use the same data and runner. Role 3 now has a finalized selected checkpoint
+and held-out results; the SNN result and combined analysis remain team work. Follow each role's README; for SNN
 final training, use Role 4's validation-enabled example rather than treating the
 one-epoch `snn_train.py` integration diagnostic as a final selected experiment.
 
@@ -37,6 +37,18 @@ and [Role 4 shared API instructions](README_ROLE4.md).
 
 Keep downloaded/full data and run folders local. The 256-beat sample stays in
 Git for quick software checks. Run directories must be fresh; preserve existing
-experiments. Share selected checkpoints and artifacts separately with the team.
+experiments. Arbitrary checkpoints and run folders remain local; the finalized small baseline
+checkpoint and compact results are intentionally tracked under `results/role3/`.
 The optional notebook imports the same model and demonstrates synthetic inputs;
 it does not replace the real-data command-line workflow.
+
+## Final Role 3 result
+
+The baseline selected lr=0.0003, epoch 1 using validation balanced accuracy
+(80.79%). On 20,224 held-out beats it achieved 55.33% balanced accuracy and
+30.07% abnormal recall. Generalization is weak; see the limitations in the
+[final baseline report](docs/baseline_results.md).
+
+The [portable handoff](results/role3/README.md) includes the selected small
+checkpoint, normalization, histories, predictions, metrics and figures. Verify it
+with `python scripts/verify_baseline_handoff.py` after preparing full data.

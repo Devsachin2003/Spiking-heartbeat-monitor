@@ -229,3 +229,6 @@ runs/
 *.pt
 *.pth
 .DS_Store
+
+# One finalized, small checkpoint is part of the reproducible Role 3 handoff.
+!results/role3/best.pt

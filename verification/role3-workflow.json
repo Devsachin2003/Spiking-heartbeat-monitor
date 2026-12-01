@@ -1,5 +1,5 @@
 {
-  "scope": "Workflow implementation verification; not final classification results",
+  "scope": "Workflow verification, followed by finalized baseline experiment; see results/role3",
   "date": "2026-12-01",
   "integrated_main": "23b63fdfc6ff80f26ce22e535068af3537506739",
   "role3_base": "1527f758b20fa865936da171ec1f75be8afef248",
@@ -53,7 +53,7 @@
     "test_evaluated": false
   },
   "validation_and_evaluation_software_checks": "Synthetic fixtures cover shared fit/evaluate, earlier best checkpoint reload, ties, run snapshots, learning-curve export, changed artifacts/data, no overwrite, and test selection record.",
-  "final_baseline_training": "Not run",
-  "final_test_evaluation": "Not run",
-  "publication": "No GitHub push or PR modification performed."
+  "final_baseline_training": "Completed two validation-selected trials; lr=0.0003 epoch 1 selected",
+  "final_test_evaluation": "Completed once; 20,224 beats; see results/role3/test/metrics.json",
+  "publication": "Prepared for existing PR #2; repository/PR status is authoritative."
 }

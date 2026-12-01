@@ -5,8 +5,7 @@
 You built a conventional neural network to provide a reference for the team's
 spiking neural network. Both are intended to classify a heartbeat window as
 normal or abnormal. Your implementation and synthetic compatibility checks are
-complete. The shared data and trainer are available; final selected-checkpoint
-classification performance remains to be measured.
+complete. The shared data and trainer are available; the selected baseline checkpoint and held-out results are now available.
 
 ## Follow one batch through the model
 
@@ -84,7 +83,8 @@ two class scores. The model has 8,808 trainable parameters. I integrated it with
 the shared training function and added checks for data compatibility, gradients,
 weight updates and checkpoint reloads. The latest checks are recorded in
 verification/role3-workflow.json, including actual data and smoke verification.
-Held-out performance still requires the final shared experiment. The analytical
+The final baseline achieved 55.33% test balanced accuracy and 30.07% abnormal
+recall, so it generalizes poorly. The analytical
 forward cost is 8,772 MACs per heartbeat, plus bias additions and ReLUs. We will
 compare classification results under a common data and training protocol, and
 keep operation estimates distinct from measured energy.”
@@ -95,15 +95,14 @@ keep operation estimates distinct from measured energy.”
 model was designed as the conventional reference; exact matching to the final
 SNN must be checked against Role 2's implementation.
 
-**Have you proved that it detects abnormal beats well?** No. The current evidence
-verifies software; held-out ECG results are still needed.
+**Have you proved that it detects abnormal beats well?** No. Test balanced accuracy is 55.33% and abnormal recall is 30.07%; the
+completed experiment shows weak generalization.
 
 **Does lower operation count mean lower energy?** Not by itself. Hardware,
 memory access, encoding and neuron-update costs also matter.
 
-**What do you need next?** Run final validation-selected baseline training,
-coordinate the selected run with Role 4, export held-out results and finish the
-results section. Role 1's data handoff is already available.
+**What do you need next?** Give the final prediction CSV to Role 1 for error analysis and the
+metrics/figures to Role 4. The baseline experiment and results section are complete.
 
 **Do you need the SNN to start baseline training?** No. Baseline training can
 proceed now. The final comparison needs Role 2's selected model and shared results.

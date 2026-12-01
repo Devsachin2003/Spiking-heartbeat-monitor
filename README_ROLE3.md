@@ -94,7 +94,9 @@ Validation exports can be generated without accessing test predictions:
 python baseline_train.py --evaluate-run runs/baseline/seed42_lr001 --split val
 ```
 
-After the team has selected both models, evaluate the chosen baseline once:
+After freezing the baseline choice using validation, coordinate with Role 4 and
+evaluate the chosen baseline once. The completed handoff already contains this
+result; the command below is for a new, independently reproduced experiment:
 
 ```bash
 python baseline_train.py --evaluate-run runs/baseline/seed42_lr001 --split test \
@@ -118,12 +120,17 @@ The shared evaluator writes `<run>/val/` or `<run>/test/` containing:
   confusion matrix; give this to Role 4 for comparison.
 - `cost.json`: parameter count and per-beat operation counts.
 
-Share the selected run folder separately with the team; checkpoints and large
-artifacts are ignored by Git. Fill `docs/baseline_results_template.md` only from
-the selected run. Earlier independent local experiments are not team results.
+The finalized compact handoff is tracked under `results/role3/`, including one
+small selected checkpoint via an explicit ignore-rule exception. Other run folders,
+weights and raw ECG data remain ignored. Earlier independent local experiments
+are not team results. Use `docs/baseline_results.md` for the measured results.
 
 ## Verification status
 
 See `verification/role3-workflow.json` for this update's tests and actual smoke
 verification. Older `verification/status.json` describes the historical November
-12 synthetic-only handoff. Final training/test metrics remain to be produced.
+12 synthetic-only handoff. Final training and one official test evaluation are
+complete: lr=0.0003, epoch 1; test balanced accuracy 55.33%, abnormal recall 30.07%.
+See [results](docs/baseline_results.md), [handoff](results/role3/README.md), and
+`verification/role3-final-verification.json`. All 13,408 validation and 20,224
+test predictions were replay-verified; no further training followed test inspection.
