@@ -9,6 +9,13 @@ network (SNN) classifier and shares the SNN's forward interface:
 
 Operation counts reported by the model are analytical, per-heartbeat estimates
 of forward-pass work. They are not measurements of latency or energy.
+
+Workflow: Role 1's ``data.get_loaders`` supplies normalized windows; do not
+normalize them again here. ``baseline_train.py`` calls Role 4's shared trainer
+and evaluator. Use ``python baseline_train.py --check-only`` to audit full data,
+then the documented smoke and validation protocols in README_ROLE3.md.
+The model owns neither preprocessing nor checkpoint selection. During final
+evaluation, use the validation-selected checkpoint and its saved normalizer.
 """
 
 from __future__ import annotations

@@ -219,8 +219,12 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# ECG data and Role 3 experiment artifacts (share separately, not in Git).
-data/
+# Raw/full ECG data stay local; keep Role 1's shared sample in Git.
+data/mitdb
+data/processed/*
+!data/processed/v1_sample/
+
+# Local experiment outputs and checkpoints
 runs/
 *.pt
 *.pth

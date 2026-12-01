@@ -1,59 +1,42 @@
-# Spiking-heartbeat-monitor
-Energy-efficient ECG arrhythmia classification using Spiking Neural Networks (SNNs), benchmarked against conventional deep learning models.
+# Spiking Heartbeat Monitor
 
-## Current integration status
+A course comparison of a conventional MLP and a spiking neural network on
+MIT-BIH heartbeat windows. Operation counts are analytical; no measured energy
+or battery-life advantage is claimed.
 
-Role 3's baseline and shared-trainer software checks are prepared. Actual Role 1
-data integration and real ECG results remain pending. The current shared trainer
-saves final-epoch weights; the earlier validation-selection plan still needs
-team coordination. See [Role 3 instructions](README_ROLE3.md).
+## Team modules
 
-## Project structure
+| Owner | Files | Handoff |
+| --- | --- | --- |
+| Role 1 | `data.py`, `configs/role1_data_v1.json` | Shared loaders, class counts, manifest and training normalizer |
+| Role 2 | `snn.py`, SNN training/diagnostic scripts | Spiking classifier and spike/cost statistics |
+| Role 3 | `baseline.py`, `baseline_train.py` | Baseline training, selected checkpoint and evaluation exports |
+| Role 4 | `train_eval.py` | Shared validation selection, early stopping and metric/cost exports |
 
-```text
-Spiking-heartbeat-monitor/
-├── README.md
-├── requirements.txt             # Current dependencies; extend as roles arrive
-├── requirements_role3.txt       # Verified baseline/test dependencies
-├── baseline.py                 # Role 3 model
-├── baseline_train.py           # Role 3 entry point using shared fit()
-├── train_eval.py                # Role 4 shared trainer
-├── configs/                    # Actual agreed configs when supplied
-├── notebooks/
-│   └── baseline_demo.ipynb      # Imports modules; synthetic demonstration
-├── tests/                      # Model and integration checks
-├── docs/                       # Methods, handoff and Git workflow
-├── verification/               # Software verification records
-├── data/                       # Local only, ignored by Git
-└── runs/                       # Generated artifacts, ignored by Git
-    ├── baseline/
-    │   ├── smoke/              # Created by a future real-data smoke run
-    │   └── final/              # Created by a future agreed final run
-    └── snn/                    # Role 2/4 artifacts when available
-```
+Role 1's loader and Role 4's validation/evaluation APIs are available. Both models
+must use the same data and runner. Final comparison still requires selected runs
+for both models and their held-out results. Follow each role's README; for SNN
+final training, use Role 4's validation-enabled example rather than treating the
+one-epoch `snn_train.py` integration diagnostic as a final selected experiment.
 
-Role 1 and Role 2 modules will retain their actual teammate-provided names.
-They are not yet in this checkout; do not create substitute implementations.
-Empty ignored data/run directories will not appear in Git clones or source ZIPs.
-Smoke/final run directories are not pre-created because the entry point refuses
-to overwrite an existing run directory.
-
-## Execution
-
-From the repository root, use one Python environment:
+## Start here
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+python data.py --download --prepare --check
 python -m pytest -q -p no:cacheprovider
-python baseline_train.py --help
+python baseline_train.py --check-only
+python baseline_train.py --protocol smoke --run-dir runs/baseline/smoke
 ```
 
-The command-line path is the reproducible training entry point. The optional
-notebook demonstrates the same imported modules; see [notebook instructions](notebooks/README.md).
-For actual loader arguments and pending dependencies, read [README_ROLE3.md](README_ROLE3.md).
+Continue with [Role 3's validation training and evaluation commands](README_ROLE3.md).
+See [Role 1 data instructions](README_ROLE1.md), [Role 2 model instructions](README_ROLE2.md)
+and [Role 4 shared API instructions](README_ROLE4.md).
 
-Merge contributions as modules into this repository. A final combined notebook
-may import both models and display shared evaluation results without duplicating
-the model, preprocessing, or training implementations.
+Keep downloaded/full data and run folders local. The 256-beat sample stays in
+Git for quick software checks. Run directories must be fresh; preserve existing
+experiments. Share selected checkpoints and artifacts separately with the team.
+The optional notebook imports the same model and demonstrates synthetic inputs;
+it does not replace the real-data command-line workflow.

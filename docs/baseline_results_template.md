@@ -13,15 +13,15 @@ losses and earlier independent experiments do not belong in this table.
 | Initialization seed | 42 in the integration entry point |
 | Actual run ID / source commit | PENDING |
 | Data source, version and preprocessing source commit | PENDING |
-| Train / validation / test retained beat counts | PENDING |
-| Training class counts [normal, abnormal] | PENDING |
-| Patient split and label mapping | PENDING source review |
+| Train / validation / test retained beat counts | 67,047 / 13,408 / 20,224 (verify against run audit) |
+| Training class counts [normal, abnormal] | [51,961, 15,086] |
+| Patient split and label mapping | Role 1 fixed v1, patient-disjoint; literal N vs listed abnormal symbols |
 | Training-only normalizer and saved statistics | PENDING |
 | Actual epochs / learning rate / batch size | PENDING |
-| Final-epoch or validation-selected checkpoint | PENDING team decision |
+| Checkpoint selection | Maximum validation balanced accuracy; earlier epoch on ties |
 | Checkpoint path and SHA-256 | PENDING |
 | Device and package versions | PENDING actual run record |
-| Prediction decision rule | PENDING common evaluation agreement |
+| Prediction decision rule | Argmax of raw logits; softmax for abnormal probability |
 
 ## Classification results
 
@@ -59,10 +59,9 @@ metrics and do not introduce a competing evaluation implementation.
 
 ## Figures to insert once measurements exist
 
-1. Training-loss curve from the actual epoch log. Label it training loss; it is
-   not a validation curve. The current shared trainer prints losses to four
-   decimal places, so the adapter's parsed log has that precision.
-2. Validation balanced-accuracy curve only if Role 4 implements and records it.
+1. Training weighted-loss curve from the shared runner's full-precision `history.csv`.
+2. Validation balanced-accuracy curve from the same run; `learning_curves.png`
+   plots both curves and marks the selected epoch.
 3. Test confusion matrix with the class order and axis directions shown above.
 4. Baseline/SNN metric comparison after both agreed runs are available.
 

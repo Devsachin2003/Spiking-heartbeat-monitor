@@ -1,138 +1,129 @@
-# Role 3: conventional baseline integration
+# Role 3: baseline workflow
 
-Prepared from `origin/main`, commit `4261abe`, after Role 4’s
-`feature/training-evaluation` branch was merged. This contribution is on
-`feature/role3-baseline-integration`.
+The baseline uses Role 1's merged `data.py` and Role 4's shared `fit()` and
+`evaluate()`. No separate data pipeline, trainer or metric implementation is
+needed. `baseline.py` remains the 256 → 34 → 2 MLP: 8,808 parameters, 8,772 MACs,
+36 bias additions and 34 ReLU activations per heartbeat.
 
-The baseline and a guarded integration entry point are ready for handoff.
-**Actual Role 1 integration and real ECG training are pending:** the inspected
-remote branches contain no `get_loaders(config)`, data config, training counts,
-or preprocessing implementation. Do not substitute the earlier independent
-local pipeline. No real-data checkpoint or classification results are supplied.
+## Setup and data checks
 
-## What is preserved
-
-- `baseline.py`: byte-for-byte copy of the existing Role 3 model.
-- `tests/test_baseline.py`: existing tests retained.
-- `train_eval.py` and `README_ROLE4.md`: unchanged teammate files.
-- Architecture: Flatten → Linear(256,34) → ReLU → Linear(34,2).
-- 8,808 parameters; 8,772 MACs, 36 bias additions, 34 ReLUs per beat.
-- Raw logits and the existing `forward(x, collect_stats=False)` dictionary interface.
-
-The earlier local directory contains an independently authored `train_eval.py`
-and other project modules. Those were not copied into this checkout. The adapter
-loads the exact sibling shared `train_eval.py` by resolved path, even if an
-unrelated module called `train_eval` is already imported. Execution evidence
-records source paths and SHA-256 hashes.
-
-## Run the software checks now
-
-From the isolated repository root:
+Run these commands from the team repository, not the earlier independent project:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements_role3.txt
+python -m pip install -r requirements.txt
+python data.py --download --prepare --check
 python -m pytest -q -p no:cacheprovider
-python baseline_train.py --help
+python baseline_train.py --check-only
 ```
 
-The supplied verification used the already available Python 3.11 / PyTorch 2.14.1
-CPU environment, without installing packages. Dependencies above cover only
-Role 3; Role 1 must supply any data dependencies. Tests use synthetic tensors
-and temporary checkpoints. They establish software compatibility, not ECG accuracy.
+`--prepare` rebuilds processed files. Do it before training, not while an
+experiment is running. Raw data and full processed data stay out of Git.
+The small committed sample is only for debugging; it has no validation/test set.
+The Role 3 audit requires full data. Loader defaults come from
+`configs/role1_data_v1.json`: full mode, batch 64, seed 42, zero workers.
+The adapter reads class counts and normalization automatically. The old explicit
+`--loader-file`, `--config`, `--class-counts` and `--normalization` arguments still
+work; supplied counts/scaler must match the files actually used by the loader.
 
-## When Role 1 supplies the actual implementation
+| Split | Normal | Abnormal | Total |
+| --- | ---: | ---: | ---: |
+| Train | 51,961 | 15,086 | 67,047 |
+| Validation | 4,868 | 8,540 | 13,408 |
+| Test | 17,687 | 2,537 | 20,224 |
 
-First read its preprocessing code, actual configuration type, label mapping,
-split provenance and normalization implementation. The current entry point
-accepts an explicit Python source file exporting `get_loaders(config)` and a JSON
-config decoded to a dictionary. **This is a provisional integration adapter, not
-an assertion that Role 1 uses a JSON dictionary.** Adapt just this boundary if
-Role 1 uses a dataclass, package imports or another confirmed API. Do not rewrite
-the data module.
+The loader already normalizes inputs using training-window statistics. Do not
+normalize again. `x` is float32 `[B,1,256]`, `y` is int64 `[B]`. Beat/record/sample
+IDs remain available for the common evaluator and Role 1's error analysis.
+The audit traverses all splits for integrity but runs no model on validation/test.
 
-The teammate's documented loader output is `(train, val, test)` and batch keys
-`x`, `y`. The stricter audit additionally uses `record_id` and `beat_id` to check
-leakage. Those extra keys are audit requirements drawn from the earlier plan,
-not keys verified in Role 1's absent implementation. If provenance is delivered
-as a separate manifest, adapt the audit to that actual manifest rather than
-forcing changes to the teammate's batches. Beat identity is `(record_id, beat_id)`.
-
-Current audit settings implement the prior planning guide's fixed-v1 protocol:
-float32 `[B,1,256]`, int64 binary labels, the 28/6/10 recording split from slide 15,
-201/202 treated as one patient, global train-window mean/population standard
-deviation normalization, no replacement sampling, and no dropped batches.
-**Role 1 must confirm that these planning settings are still the team agreement.**
-The audit uses zero workers for reproducibility. This is an adapter constraint,
-not a newly imposed course or team requirement. An early subset would require
-an explicit sample protocol; it must not pass as the full-data split.
-
-Supply a normalization evidence JSON containing the *actual* `mean`, `std`,
-`fit_split` ("train"), and `ddof` (0). This is the adapter's evidence format, not a
-claimed Role 1 file schema. Do not make up values. The audit checks aggregate
-normalized moments, but source review must establish that scaling was fitted on
-training data only, the label mapping is correct, and the ECG data are authentic.
-
-The command below is a template: every uppercase value/path must be replaced
-with the actual Role 1 input. It is intentionally not a ready-to-run data command.
+## One-epoch integration smoke check
 
 ```bash
-python baseline_train.py \
-  --loader-file /ACTUAL/ROLE1/LOADER.py \
-  --config /ACTUAL/ROLE1/CONFIG.json \
-  --class-counts NORMAL_TRAIN_TOTAL ABNORMAL_TRAIN_TOTAL \
-  --normalization /ACTUAL/TRAIN_SCALER_EVIDENCE.json \
-  --check-only
+python baseline_train.py --protocol smoke --run-dir runs/baseline/smoke
 ```
 
-For the real one-epoch smoke check, use the same arguments, remove `--check-only`,
-and add `--epochs 1 --lr 0.001 --run-dir runs/baseline/smoke`. Choose a new run
-folder if it exists: the adapter refuses to overwrite any existing run directory.
-It uses CUDA if available, otherwise CPU; `--device cpu` is explicit and supported.
+This calls shared `fit()` on training data only, checks gradients, parameter
+updates and checkpoint reload, and saves `last.pt`, `training.log`, configuration,
+normalization and `verification.json`. It is not a final selected model.
+The adapter defaults to CPU and one thread; use `--device cuda` explicitly if
+needed. CUDA/Colab have not been verified by the CPU checks.
 
-The adapter seeds Python/NumPy/PyTorch with 42 before loader construction,
-resets explicit loader/sampler generators to 42, preserves RNG state around the
-preflight traversal, and seeds again before model construction. It records the
-shuffle policy. Cross-device bitwise reproducibility is not guaranteed.
+## Validation-selected training
 
-The actual shared `fit()` then runs with the supplied full-training counts.
-Gradient hooks check all parameter gradients for finiteness. Verification checks
-changed parameters, finite weights/logits, checkpoint keys/epoch, and a fresh
-model's reloaded logits (rtol 1e-6, atol 1e-7) on the same fixed batch.
-Expected run files: `last.pt`, `training.log`, `verification.json`.
-No validation/test model predictions or metrics are produced by this adapter.
-Dataset inspection does not perform model selection or test-set tuning.
+Start from fresh initialization in a new directory:
 
-## Full training is pending the team protocol decision
+```bash
+python baseline_train.py --protocol validation --run-dir runs/baseline/seed42_lr001
+```
 
-The shared `fit()` is a final-epoch trainer. It has no validation argument,
-validation selection, early stopping or history return. Nothing implementing
-those features was present elsewhere in either inspected remote branch.
+The shared trainer uses weighted cross-entropy, Adam lr=0.001, seed 42,
+maximum 30 epochs, and patience five. The highest validation balanced accuracy
+wins, with the earlier epoch retained on ties. Outputs include:
 
-The earlier plan calls for validation balanced-accuracy selection, patience five,
-and a maximum of 30 epochs. These protocols are not equivalent. Do not label
-`last.pt` as `best.pt`, and do not run `fit(epochs=1)` repeatedly to emulate
-continuous training: each call recreates Adam and resets its optimizer state.
+- `best.pt`: selected weights, epoch and validation score.
+- `history.csv`: full-precision training loss and validation balanced accuracy.
+- `learning_curves.png`: plots from that history, marking the selected epoch.
+- `config.json`, `loader_config.json`, `normalization.json`: settings and provenance.
+- `verification.json`: selected-checkpoint hash, gradient/update/reload evidence.
 
-Role 4 must either implement the agreed selection logic in the shared module
-or explicitly confirm fixed-epoch training for both models. If fixed epochs are
-confirmed, record that decision in a text file, then use a separate run directory,
-`--protocol fixed-epochs --protocol-note /ACTUAL/DECISION.txt --epochs N` (N ≤ 30).
-This records the experimental protocol; it does not substitute for a team decision.
-Evaluation must then use the shared agreed evaluator and untouched test split.
-If Role 4 changes the API, adapt this entry point and rerun the focused tests.
+`--epochs N` can shorten a diagnostic run, but that is not the default final
+experiment. Existing run directories are refused; partial/failed runs are
+preserved for inspection. Choose a new name when retrying.
 
-See `docs/ROLE3_HANDOFF.md`, `docs/baseline_methods.md`, and `docs/GIT_WORKFLOW.md`.
+Only if validation behavior justifies it, use the one allowed second trial:
 
-## Optional demonstration
+```bash
+python baseline_train.py --protocol validation --lr 0.0003 \
+  --trial-note "Describe the observed validation behavior justifying this trial" \
+  --run-dir runs/baseline/seed42_lr0003
+```
 
-`notebooks/baseline_demo.ipynb` imports the unchanged model and shared-trainer
-entry point. Its executable cells use synthetic inputs and do not train a model.
-See the root README for the common project structure and execution order.
+Replace the note with the real reason. Compare the selected validation scores
+in each `verification.json`; choose the higher score, retaining the default-lr
+trial on a tie. The CLI records the reason but does not enforce a global trial
+budget across folders: keep the agreed maximum of two learning rates per model.
+Never use test results to choose a trial, epoch or architecture.
 
-## Preparation while data is pending
+## Shared evaluation and team handoff
 
-- [Study notes and presentation script](docs/baseline_study_notes.md) explain the model, training and limitations.
-- [Results template](docs/baseline_results_template.md) is ready for actual experiment evidence; pending values are not zero.
-- [Execution plan](docs/role3_execution_plan.md) lists the next steps when shared inputs arrive.
+Validation exports can be generated without accessing test predictions:
+
+```bash
+python baseline_train.py --evaluate-run runs/baseline/seed42_lr001 --split val
+```
+
+After the team has selected both models, evaluate the chosen baseline once:
+
+```bash
+python baseline_train.py --evaluate-run runs/baseline/seed42_lr001 --split test \
+  --selection-note "Record the compared validation scores and why this run was selected"
+```
+
+Replace the path with the selected trial and the note with the actual decision.
+For test, the adapter writes `selection.json` before calling shared `evaluate()`.
+This records the baseline choice; Role 4 coordinates the SNN choice separately.
+It refuses changed checkpoint/configuration/source/data files, smoke checkpoints,
+and an existing output folder. Evaluation uses the saved run's loader settings,
+not a newer config passed at the command line. These integrity checks require
+keeping the training source and data available; moving to another machine may
+require reproducing the run or deliberately migrating/validating its provenance.
+
+The shared evaluator writes `<run>/val/` or `<run>/test/` containing:
+
+- `predictions.csv`: beat ID, record ID, sample index, true/predicted label and
+  abnormal probability; give this to Role 1 for error analysis.
+- `metrics.json`: balanced accuracy, abnormal recall/precision/F1, accuracy and
+  confusion matrix; give this to Role 4 for comparison.
+- `cost.json`: parameter count and per-beat operation counts.
+
+Share the selected run folder separately with the team; checkpoints and large
+artifacts are ignored by Git. Fill `docs/baseline_results_template.md` only from
+the selected run. Earlier independent local experiments are not team results.
+
+## Verification status
+
+See `verification/role3-workflow.json` for this update's tests and actual smoke
+verification. Older `verification/status.json` describes the historical November
+12 synthetic-only handoff. Final training/test metrics remain to be produced.

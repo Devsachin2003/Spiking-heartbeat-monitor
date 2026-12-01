@@ -9,6 +9,5 @@ as the project (`python -m pip install jupyterlab`), then run
 `python -m jupyterlab notebooks/baseline_demo.ipynb` from the repository root.
 The command-line workflow does not require Jupyter.
 
-Real-data execution and final metrics remain pending the shared loader and
-training-protocol decision. Add demonstrations by importing the shared modules;
-do not copy model or trainer implementations into notebooks.
+Real-data training and evaluation use the available shared loader and trainer.
+Follow `README_ROLE3.md`; this synthetic notebook is not the final experiment.

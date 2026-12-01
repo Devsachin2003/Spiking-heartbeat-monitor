@@ -1,53 +1,22 @@
 # Role 3 execution plan
 
-## Available now
+The data and shared trainer dependencies are available. Follow the exact commands
+in `README_ROLE3.md` from the team repository.
 
-The baseline code, shared-fit adapter, synthetic tests, demo notebook, methods
-write-up, results template and study notes are prepared. The draft PR is for
-review of this contribution. Read `baseline_study_notes.md`, then demonstrate
-`notebooks/baseline_demo.ipynb`; the notebook uses synthetic inputs explicitly.
+1. Install `requirements.txt`, prepare full data, and run tests.
+2. Run `baseline_train.py --check-only`; confirm counts and preprocessing provenance.
+3. Run one training-only smoke epoch in a fresh directory. Verify `last.pt` and
+   `verification.json`; do not use smoke weights for final evaluation.
+4. Run `--protocol validation` from seed-42 initialization in a separate directory.
+   Inspect the shared history, learning curves, selected epoch and checkpoint.
+5. If justified by validation, record the reason and run the single permitted
+   lr=0.0003 trial. Choose the highest validation balanced accuracy; prefer the
+   default-lr trial on a tie. Do not tune on held-out results.
+6. Coordinate selected baseline/SNN checkpoints with Role 4. Record the selection
+   note, then export test predictions, metrics and cost through the shared evaluator.
+7. Give predictions to Role 1 and comparison artifacts to Role 4. Complete the
+   baseline results template, methods/results explanation and presentation.
+8. Push the verified Role 3 update, mark PR #2 ready for review, and merge after review.
 
-## When Role 1 provides code
-
-1. Fetch the shared branch and inspect the actual loader implementation/config.
-2. Verify its label mapping, preprocessing, patient split and training-only
-   scaler against the team agreement. Obtain retained full-training class counts.
-3. Adapt only the Role 3 boundary to the actual config/metadata schema. The
-   current adapter's JSON config and extra provenance batch keys are provisional.
-4. Run the contract preflight with actual supplied inputs. Resolve discrepancies
-   with their owners; do not substitute the independently built local pipeline.
-5. Run one real epoch with seed 42 and lr 0.001 in a fresh smoke directory.
-6. Inspect `verification.json`, `training.log` and `last.pt`. Confirm finite
-   gradients, changed parameters and fresh-model reload agreement.
-
-The smoke check can happen before the final checkpoint-selection decision.
-It establishes integration and does not establish final classification quality.
-
-## When Role 4 confirms the final protocol
-
-Use the common shared trainer/evaluator and start a separate final run from
-fresh initialization. Do not resume a synthetic/smoke checkpoint as a final run
-without an explicit protocol decision. Retain the actual config, data provenance,
-training history and checkpoint identity. If fixed epochs are explicitly agreed,
-label the checkpoint final-epoch; if validation selection is implemented, record
-the selected epoch and criterion. Never use test metrics to select the checkpoint.
-
-Fill `baseline_results_template.md` from the resulting evidence. Obtain the SNN
-results from the team before writing comparative claims. Keep abnormal class
-mapping, splits and evaluation rules identical across both models.
-
-## Evidence needed for final Role 3 completion
-
-| Deliverable | Current state |
-| --- | --- |
-| Baseline code, parameters, operation counts | Implemented and software-tested |
-| Shared trainer entry point | Prepared; actual loader integration pending |
-| Methods, notebook and presentation explanation | Prepared |
-| Real-data smoke checkpoint and execution record | Pending Role 1 |
-| Final checkpoint and selection record | Pending data + agreed protocol |
-| Learning curves and held-out classification metrics | Pending actual experiments |
-| Final baseline/SNN comparison | Pending shared evaluation results |
-
-The current shared trainer prints training loss but does not return full history
-or implement validation evaluation. Coordinate the missing evaluation/history
-interface with Role 4; do not create a second trainer to bypass the decision.
+The new verification summary documents software/data/smoke checks. Full experiment
+and final comparison results remain pending; those are separate from integration.
