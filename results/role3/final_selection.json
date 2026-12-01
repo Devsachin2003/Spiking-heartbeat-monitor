@@ -1,0 +1,33 @@
+{
+  "recorded_at_utc": "2026-12-01T16:35:09.940978+00:00",
+  "criterion": "maximum validation balanced accuracy; default learning rate on tie",
+  "trials": [
+    {
+      "run": "runs/baseline/seed42_lr001",
+      "learning_rate": 0.001,
+      "epochs_run": 9,
+      "best_epoch": 4,
+      "validation_balanced_accuracy": 0.7968877667855266,
+      "checkpoint_sha256": "09d5d010623fe2c93badf3d2140b2a4fe7670a0aa0bc351ac71ecc9ee5bbb97b"
+    },
+    {
+      "run": "runs/baseline/seed42_lr0003",
+      "learning_rate": 0.0003,
+      "epochs_run": 6,
+      "best_epoch": 1,
+      "validation_balanced_accuracy": 0.8078793978358885,
+      "checkpoint_sha256": "85c5e726bfff4fa7255330c13f6895db9c62fd674afc4df026653d980d22a8ae"
+    }
+  ],
+  "selected": {
+    "run": "runs/baseline/seed42_lr0003",
+    "learning_rate": 0.0003,
+    "epochs_run": 6,
+    "best_epoch": 1,
+    "validation_balanced_accuracy": 0.8078793978358885,
+    "checkpoint_sha256": "85c5e726bfff4fa7255330c13f6895db9c62fd674afc4df026653d980d22a8ae"
+  },
+  "test_used_for_selection": false,
+  "trial_budget_exhausted": true,
+  "scope": "Baseline only; SNN selection remains with Roles 2/4."
+}

@@ -20,20 +20,23 @@ See `README_ROLE3.md` for the authoritative commands.
 under `verification/status.json` describes the original synthetic-only handoff.
 It is retained for traceability, not as the current dependency status.
 
-## Remaining responsibilities
+## Final experiment and handoff
 
-Role 3: perform the final validation-selected baseline experiment, select the
-allowed learning-rate trial using validation only, and complete the results text.
-Role 2: provide its final selected SNN checkpoint and model-specific explanation.
-Role 4: coordinate both selections, final test evaluation and comparison figures.
-Role 1: use prediction CSVs and the manifest for patient/subtype error analysis.
+Role 3 trained the two allowed learning-rate trials and selected lr=0.0003,
+epoch 1 using validation balanced accuracy 80.79%. One official held-out test
+evaluation produced 55.33% balanced accuracy and 30.07% abnormal recall.
+Generalization is weak; report it accurately without test-driven retuning.
 
-The baseline adapter can produce validation/test exports through shared
-`evaluate()`. Coordinate the final test step; do not repeat test-driven selection.
-Supply the chosen run directory (including weights, settings, normalization,
-history, verification and exports) separately from Git. No final metrics from
-independently authored earlier local experiments are included as team evidence.
+The [portable handoff](../results/role3/README.md) includes the selected weights,
+normalization, histories, settings, prediction CSVs, metrics, costs and figures.
+The [final results section](baseline_results.md) is ready for the combined report.
+Every saved validation/test prediction and metric was independently verified;
+see `verification/role3-final-verification.json`.
 
-This update is prepared locally. GitHub PR #2 must receive the verified changes
-and be marked ready for review before it can be merged; local preparation alone
-does not update the remote PR.
+Role 1: join `results/role3/test/predictions.csv` to the data manifest for error
+analysis. Role 2: finalize the selected SNN checkpoint/results. Role 4: combine
+the supplied baseline metrics/figures with SNN results and assemble the report.
+No final SNN metrics or comparative performance claims are made by Role 3.
+
+PR #2 carries the Role 3 contribution. A push updates that PR; main changes only
+after the team reviews and merges it.

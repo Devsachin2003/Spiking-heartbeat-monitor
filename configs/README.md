@@ -1,8 +1,7 @@
 # Shared configurations
 
-Place the actual agreed Role 1 and experiment configurations here once supplied.
-No placeholder data config or invented class counts are provided.
-
-The current baseline entry point accepts a JSON dictionary config. Confirm the
-actual get_loaders(config) API before choosing the final configuration format.
-Keep private paths and credentials out of committed configuration files.
+`role1_data_v1.json` is the actual merged Role 1 loader configuration: full data,
+batch 64, seed 42, zero workers. The baseline reads counts and normalization from
+the prepared data. Per-run configuration and source/data hashes are saved by
+`baseline_train.py`; the portable final handoff is under `results/role3/`.
+Do not edit an experiment's saved configuration after training.
