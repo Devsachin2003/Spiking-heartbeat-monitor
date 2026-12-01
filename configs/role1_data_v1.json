@@ -1,0 +1,1 @@
+{"mode": "full", "data_dir": "data", "batch_size": 64, "seed": 42, "num_workers": 0}

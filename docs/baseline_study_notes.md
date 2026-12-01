@@ -5,7 +5,8 @@
 You built a conventional neural network to provide a reference for the team's
 spiking neural network. Both are intended to classify a heartbeat window as
 normal or abnormal. Your implementation and synthetic compatibility checks are
-complete; shared real-data training and classification performance remain pending.
+complete. The shared data and trainer are available; final selected-checkpoint
+classification performance remains to be measured.
 
 ## Follow one batch through the model
 
@@ -69,11 +70,11 @@ precision/recall tradeoff. The confusion matrix shows the underlying counts.
 
 ## Checkpoint selection
 
-The current trainer saves the final epoch. The earlier plan instead selects
-by validation balanced accuracy and stops after five epochs without improvement,
-up to 30 epochs. These are different experimental rules. Role 4 must confirm the
-common rule for both models. Validation guides selection; the test set is reserved
-for final evaluation and is not used to choose epochs or tune settings.
+The shared trainer selects by validation balanced accuracy and stops after five
+epochs without improvement, up to 30 epochs. Ties keep the earlier checkpoint.
+The smoke protocol intentionally saves one-epoch diagnostic weights instead.
+Validation guides selection; the test set is reserved for final evaluation and
+is not used to choose epochs or tune settings.
 
 ## A short presentation script
 
@@ -81,9 +82,9 @@ for final evaluation and is not used to choose epochs or tune settings.
 It takes a 256-sample heartbeat window and uses a 34-unit hidden layer to produce
 two class scores. The model has 8,808 trainable parameters. I integrated it with
 the shared training function and added checks for data compatibility, gradients,
-weight updates and checkpoint reloads. Our latest recorded software run has
-49 passing tests and two CUDA-only skips. Those tests use synthetic inputs;
-real ECG performance is still pending the shared data handoff. The analytical
+weight updates and checkpoint reloads. The latest checks are recorded in
+verification/role3-workflow.json, including actual data and smoke verification.
+Held-out performance still requires the final shared experiment. The analytical
 forward cost is 8,772 MACs per heartbeat, plus bias additions and ReLUs. We will
 compare classification results under a common data and training protocol, and
 keep operation estimates distinct from measured energy.”
@@ -100,9 +101,9 @@ verifies software; held-out ECG results are still needed.
 **Does lower operation count mean lower energy?** Not by itself. Hardware,
 memory access, encoding and neuron-update costs also matter.
 
-**What do you need next?** Role 1's actual loader/config/counts and provenance,
-then the real one-epoch smoke run. Final training also needs Role 4's shared
-checkpoint-selection and evaluation agreement.
+**What do you need next?** Run final validation-selected baseline training,
+coordinate the selected run with Role 4, export held-out results and finish the
+results section. Role 1's data handoff is already available.
 
-**Do you need the SNN to start baseline training?** No. Once the actual data
-pipeline and training protocol are available, baseline training can proceed.
+**Do you need the SNN to start baseline training?** No. Baseline training can
+proceed now. The final comparison needs Role 2's selected model and shared results.

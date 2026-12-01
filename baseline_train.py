@@ -1,13 +1,15 @@
-"""Role 3 adapter for Role 4's unchanged fit(); no competing trainer or evaluator."""
+"""Role 3 data audit, smoke/validation training and shared evaluation entry point."""
 from __future__ import annotations
-import argparse, contextlib, hashlib, importlib.util, inspect, io, json, random, re, sys
+import argparse, contextlib, csv, hashlib, importlib.util, inspect, io, json, math, random, re, sys
+import importlib.metadata
+import subprocess
 from pathlib import Path
 import torch
 from torch.utils.data import DataLoader, RandomSampler, SequentialSampler
 import baseline
 
 ROOT = Path(__file__).resolve().parent
-# Prior team planning guide, slide 15; Role 1 must confirm these settings.
+# Fixed-v1 split confirmed in Role 1's merged data.py.
 EXPECTED_RECORDS = {
     'train': set('101 106 108 111 112 114 115 116 119 122 123 124 200 203 205 208 209 212 213 214 215 220 221 222 228 230 233 234'.split()),
     'val': set('105 109 118 207 223 231'.split()),
@@ -174,48 +176,249 @@ def verified_fit(model,train_loader,class_counts,device,run_dir,fixed_batch,*,ep
         'analytical_cost_per_heartbeat':baseline.cost_per_heartbeat(),
         'validation_evaluated':False,'test_evaluated':False}
 
+
+def write_json(path, value):
+    Path(path).write_text(json.dumps(value, indent=2, allow_nan=False) + '\n')
+
+
+def plot_history(run_dir):
+    """Plot the shared runner's measurements without computing new metrics."""
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    with (Path(run_dir) / 'history.csv').open(newline='') as handle:
+        rows = list(csv.DictReader(handle))
+    epochs = [int(row['epoch']) for row in rows]
+    fig, axes = plt.subplots(1, 2, figsize=(9, 3.5), layout='constrained')
+    axes[0].plot(epochs, [float(row['train_weighted_loss']) for row in rows], marker='o')
+    axes[0].set(title='Baseline training', xlabel='Epoch', ylabel='Weighted cross-entropy')
+    scores = [float(row['val_balanced_accuracy']) for row in rows]
+    axes[1].plot(epochs, scores, marker='o')
+    best = max(range(len(scores)), key=scores.__getitem__)
+    axes[1].scatter([epochs[best]], [scores[best]], color='darkorange', label='Selected epoch', zorder=3)
+    axes[1].set(title='Baseline validation', xlabel='Epoch', ylabel='Balanced accuracy', ylim=(0, 1))
+    axes[1].legend()
+    fig.savefig(Path(run_dir) / 'learning_curves.png', dpi=160)
+    plt.close(fig)
+
+
+def verified_validation_fit(model, loaders, counts, device, run_dir, fixed, *, epochs=30, lr=.001):
+    """Use shared fit; verify its selected checkpoint even if final weights differ."""
+    if not 1 <= epochs <= 30 or loaders[1] is None:
+        raise ValueError('Validation training requires a validation loader and 1–30 epochs')
+    run_dir = Path(run_dir)
+    run_dir.mkdir(parents=True, exist_ok=False)
+    fit = shared_fit()
+    before = {name: p.detach().cpu().clone() for name, p in model.named_parameters()}
+    gradient_calls = dict.fromkeys(before, 0)
+
+    def check_gradient(name):
+        def hook(gradient):
+            if not torch.isfinite(gradient).all():
+                raise ValueError(f'Non-finite gradient: {name}')
+            gradient_calls[name] += 1
+            return gradient
+        return hook
+
+    handles = [p.register_hook(check_gradient(name)) for name, p in model.named_parameters()]
+    try:
+        with (run_dir / 'training.log').open('w') as log, contextlib.redirect_stdout(Tee(sys.stdout, log)):
+            fit(model, loaders[0], counts, device, checkpoint_path=run_dir / 'best.pt',
+                epochs=epochs, lr=lr, val_loader=loaders[1])
+    finally:
+        for handle in handles:
+            handle.remove()
+    if not all(gradient_calls.values()):
+        raise AssertionError('Some parameters received no gradients')
+    if not all(torch.isfinite(p).all() for p in model.parameters()):
+        raise AssertionError('Non-finite final weights')
+    with (run_dir / 'history.csv').open(newline='') as handle:
+        history = list(csv.DictReader(handle))
+    if not 1 <= len(history) <= epochs:
+        raise AssertionError('Missing or invalid training history')
+    for epoch, row in enumerate(history, 1):
+        score = float(row['val_balanced_accuracy'])
+        if int(row['epoch']) != epoch or not 0 <= score <= 1 or not math.isfinite(float(row['train_weighted_loss'])):
+            raise AssertionError('Invalid epoch or non-finite history metric')
+    # max retains the earliest row on ties, matching the agreed shared trainer.
+    best = max(history, key=lambda row: float(row['val_balanced_accuracy']))
+    checkpoint = torch.load(run_dir / 'best.pt', map_location=device, weights_only=True)
+    if checkpoint['epoch'] != int(best['epoch']) or checkpoint['val_balanced_accuracy'] != float(best['val_balanced_accuracy']):
+        raise AssertionError('Checkpoint does not match validation selection')
+    # The in-memory model may contain later, worse weights. Reload BOTH models
+    # from the selected checkpoint instead of comparing it with the last epoch.
+    model.load_state_dict(checkpoint['model_state'])
+    restored = baseline.BaselineMLP().to(device)
+    restored.load_state_dict(checkpoint['model_state'])
+    model.eval()
+    restored.eval()
+    with torch.no_grad():
+        actual = model(fixed.to(device))['logits']
+        expected = restored(fixed.to(device))['logits']
+    if not torch.isfinite(actual).all():
+        raise AssertionError('Non-finite selected-checkpoint logits')
+    torch.testing.assert_close(actual, expected, rtol=1e-6, atol=1e-7)
+    changed = [name for name, p in model.named_parameters() if not torch.equal(before[name], p.detach().cpu())]
+    if not changed:
+        raise AssertionError('Selected checkpoint has no updated parameters')
+    return {'checkpoint': 'best.pt', 'checkpoint_kind': 'validation-selected',
+            'checkpoint_sha256': digest(run_dir / 'best.pt'), 'epochs_run': len(history),
+            'best_epoch': checkpoint['epoch'], 'validation_balanced_accuracy': checkpoint['val_balanced_accuracy'],
+            'finite_gradient_calls': gradient_calls, 'parameter_tensors_changed': changed,
+            'reload_logits_match': True, 'validation_evaluated': True, 'test_evaluated': False}
+
+
+def data_context(args):
+    """Read actual Role 1 defaults and prove supplied metadata matches its files."""
+    module = load_file(args.loader_file, '_role3_data_provider')
+    config = json.loads(Path(args.config).read_text())
+    config = {**module.DEFAULT_CONFIG, **config}
+    expected = {'mode': 'full', 'batch_size': 64, 'seed': 42, 'num_workers': 0}
+    if any(config[key] != value for key, value in expected.items()):
+        raise ValueError('Use full data, batch_size=64, seed=42 and num_workers=0 for fixed v1')
+    data_dir = Path(config['data_dir']).expanduser()
+    if not data_dir.is_absolute():
+        data_dir = Path(args.loader_file).resolve().parent / data_dir
+    config['data_dir'] = str(data_dir.resolve())
+    loaders = module.get_loaders(config)
+    counts = module.get_class_counts(config)
+    if args.class_counts is not None and list(args.class_counts) != counts:
+        raise ValueError('Supplied counts differ from Role 1 training counts')
+    processed = data_dir / 'processed' / f"{module.PROTOCOL_VERSION}_full"
+    normalization = json.loads((processed / 'normalization.json').read_text())
+    if args.normalization and json.loads(Path(args.normalization).read_text()) != normalization:
+        raise ValueError('Supplied normalizer differs from the normalizer used by the loader')
+    audit, fixed = audit_loaders(loaders, counts, normalization)
+    hashes = {name: digest(processed / name) for name in
+              ['windows.npz', 'manifest.csv', 'normalization.json', 'class_counts.json', 'data_config.json']}
+    return loaders, counts, fixed, {'loader_config': config, 'class_counts': counts,
+                                  'normalization': normalization, 'data_audit': audit,
+                                  'data_sha256': hashes}
+
+
+def source_identity(loader_file):
+    return {name: digest(path) for name, path in {
+        'baseline.py': ROOT / 'baseline.py', 'baseline_train.py': ROOT / 'baseline_train.py',
+        'train_eval.py': ROOT / 'train_eval.py', 'data.py': Path(loader_file)}.items()}
+
+
+def evaluate_run(args, device):
+    """Delegate metrics/cost/predictions to Role 4; never retrain or select on test."""
+    run_dir = Path(args.evaluate_run).resolve()
+    saved = json.loads((run_dir / 'config.json').read_text())
+    evidence = json.loads((run_dir / 'verification.json').read_text())
+    if saved['protocol'] != 'validation' or evidence['checkpoint_kind'] != 'validation-selected':
+        raise ValueError('Evaluation requires a completed validation-selected run, not smoke weights')
+    checkpoint_path = run_dir / 'best.pt'
+    if digest(checkpoint_path) != evidence['checkpoint_sha256'] or digest(run_dir / 'config.json') != evidence['config_sha256']:
+        raise ValueError('Run configuration or selected checkpoint changed')
+    if source_identity(args.loader_file) != saved['source_sha256']:
+        raise ValueError('Model, adapter, loader or shared trainer source differs from the training run')
+    # Use the run snapshot rather than the caller’s current/default data config.
+    context_args = argparse.Namespace(loader_file=args.loader_file, config=run_dir / 'loader_config.json',
+                                      class_counts=None, normalization=None)
+    loader_config = json.loads(context_args.config.read_text())
+    if loader_config != saved['loader_config']:
+        raise ValueError('Saved loader configuration changed')
+    loaders, _, _, context = data_context(context_args)
+    if context['data_sha256'] != saved['data_sha256']:
+        raise ValueError('Prepared dataset or normalization differs from the training run')
+    output = run_dir / args.split
+    if output.exists():
+        raise FileExistsError(f'Evaluation already exists: {output}')
+    if args.split == 'test':
+        if not args.selection_note or not args.selection_note.strip():
+            raise ValueError('Record the validation-only choice with --selection-note before test evaluation')
+        selection = {'checkpoint_sha256': evidence['checkpoint_sha256'],
+                     'best_epoch': evidence['best_epoch'],
+                     'validation_balanced_accuracy': evidence['validation_balanced_accuracy'],
+                     'selection_note': args.selection_note, 'test_used_for_selection': False}
+        selection_path = run_dir / 'selection.json'
+        if selection_path.exists():
+            if json.loads(selection_path.read_text()) != selection:
+                raise ValueError('Existing selection record differs; preserve it')
+        else:
+            write_json(selection_path, selection)
+    shared = load_file(ROOT / 'train_eval.py', '_role3_shared_train_eval')
+    metrics = shared.evaluate(baseline.BaselineMLP(), loaders[1 if args.split == 'val' else 2], device,
+                              checkpoint_path=checkpoint_path, output_dir=output,
+                              split=args.split, model_kind='baseline')
+    print(json.dumps(metrics, indent=2))
+
+
 def run(args):
-    if Path(baseline.__file__).resolve()!=ROOT/'baseline.py':raise RuntimeError('Wrong baseline module imported')
-    if args.epochs<1 or args.epochs>30:raise ValueError('Use 1 to 30 epochs')
-    if args.protocol=='smoke' and args.epochs!=1:raise ValueError('Smoke protocol is exactly one epoch')
-    if args.protocol=='fixed-epochs' and not args.protocol_note:
-        raise ValueError('Record the team fixed-epoch protocol decision with --protocol-note; do not silently replace validation selection')
-    note=Path(args.protocol_note).read_text() if args.protocol_note else None
+    if Path(baseline.__file__).resolve() != ROOT / 'baseline.py':
+        raise RuntimeError('Wrong baseline module imported')
+    if args.threads < 1:
+        raise ValueError('--threads must be positive')
+    torch.set_num_threads(args.threads)
     baseline.seed_everything(42)
-    module=load_file(args.loader_file,'_role3_data_provider')
-    config=json.loads(Path(args.config).read_text());loaders=module.get_loaders(config)
-    if not isinstance(loaders,(tuple,list)) or len(loaders)!=3:raise ValueError('Expected (train, val, test)')
-    for loader in loaders:
-        for obj in [loader,getattr(loader,'sampler',None)]:
-            generator=getattr(obj,'generator',None)
-            if isinstance(generator,torch.Generator):generator.manual_seed(42)
-    normalization=json.loads(Path(args.normalization).read_text())
-    audit,fixed=audit_loaders(loaders,args.class_counts,normalization)
+    device = torch.device(args.device or ('cuda' if torch.cuda.is_available() else 'cpu'))
+    if args.evaluate_run:
+        if args.check_only:
+            raise ValueError('--check-only and --evaluate-run are separate operations')
+        return evaluate_run(args, device)
+    epochs = args.epochs if args.epochs is not None else (1 if args.protocol == 'smoke' else 30)
+    if not 1 <= epochs <= 30 or (args.protocol == 'smoke' and epochs != 1):
+        raise ValueError('Smoke requires exactly one epoch; validation allows 1–30')
+    if args.lr == .0003 and not args.trial_note:
+        raise ValueError('Document the validation-based reason for the second trial with --trial-note')
+    if args.run_dir is None:
+        name = 'smoke' if args.protocol == 'smoke' else ('seed42_lr001' if args.lr == .001 else 'seed42_lr0003')
+        args.run_dir = ROOT / 'runs/baseline' / name
+    if not args.check_only and Path(args.run_dir).exists():
+        raise FileExistsError(f'Choose a new run directory: {args.run_dir}')
+    loaders, counts, fixed, context = data_context(args)
     if args.check_only:
-        print(json.dumps(audit,indent=2));return
-    device=torch.device(args.device or ('cuda' if torch.cuda.is_available() else 'cpu'))
-    # Construction is seeded independently of any random setup inside Role 1.
-    baseline.seed_everything(42);model=baseline.BaselineMLP()
-    evidence=verified_fit(model,loaders[0],args.class_counts,device,args.run_dir,fixed,epochs=args.epochs,lr=args.lr)
-    evidence.update(scope='Real-data integration smoke run' if args.protocol=='smoke' else 'Team-approved fixed-epoch baseline run',
-        protocol_note=note,loader_source=str(Path(args.loader_file).resolve()),loader_sha256=digest(args.loader_file),
-        config=config,config_sha256=digest(args.config),normalization_source=str(Path(args.normalization).resolve()),
-        normalization_sha256=digest(args.normalization),data_audit=audit,
-        torch_version=torch.__version__,python_version=sys.version)
-    (Path(args.run_dir)/'verification.json').write_text(json.dumps(evidence,indent=2)+'\n')
-    print('Verified checkpoint and execution record:',Path(args.run_dir).resolve())
+        print(json.dumps(context, indent=2))
+        return
+    baseline.seed_everything(42)
+    model = baseline.BaselineMLP().to(device)
+    if args.protocol == 'smoke':
+        evidence = verified_fit(model, loaders[0], counts, device, args.run_dir, fixed, epochs=epochs, lr=args.lr)
+    else:
+        evidence = verified_validation_fit(model, loaders, counts, device, args.run_dir, fixed, epochs=epochs, lr=args.lr)
+        plot_history(args.run_dir)
+    run_dir = Path(args.run_dir)
+    git_head = subprocess.run(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], capture_output=True, text=True)
+    config = {**context, 'protocol': args.protocol, 'seed': 42, 'max_epochs': epochs,
+              'lr': args.lr, 'optimizer': 'Adam', 'weight_decay': 0, 'device': str(device),
+              'threads': args.threads, 'trial_note': args.trial_note,
+              'selection_criterion': 'maximum validation balanced accuracy; earliest epoch on ties'
+                                    if args.protocol == 'validation' else 'one-epoch smoke only',
+              'source_sha256': source_identity(args.loader_file),
+              'git_head': git_head.stdout.strip() if git_head.returncode == 0 else None,
+              'python': sys.version, 'versions': {name: importlib.metadata.version(name)
+                                                for name in ['torch', 'numpy', 'wfdb']}}
+    write_json(run_dir / 'config.json', config)
+    write_json(run_dir / 'loader_config.json', context['loader_config'])
+    write_json(run_dir / 'normalization.json', context['normalization'])
+    evidence.update(config_sha256=digest(run_dir / 'config.json'),
+                    trainable_parameters=baseline.count_trainable_parameters(model),
+                    analytical_cost_per_heartbeat=baseline.cost_per_heartbeat())
+    write_json(run_dir / 'verification.json', evidence)
+    print('Verified run:', run_dir.resolve())
+
 
 def parser():
-    p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--loader-file',required=True,help="Actual Role 1 source file exporting get_loaders")
-    p.add_argument('--config',required=True,help='Actual Role 1 loader JSON config')
-    p.add_argument('--class-counts',nargs=2,type=int,required=True,metavar=('NORMAL','ABNORMAL'))
-    p.add_argument('--normalization',required=True,help='Role 1 training-scaler evidence JSON (mean,std,fit_split,ddof)')
-    p.add_argument('--run-dir',default=str(ROOT/'runs/baseline/smoke'))
-    p.add_argument('--epochs',type=int,default=1);p.add_argument('--lr',type=float,default=.001)
-    p.add_argument('--device',default=None);p.add_argument('--check-only',action='store_true')
-    p.add_argument('--protocol',choices=['smoke','fixed-epochs'],default='smoke')
-    p.add_argument('--protocol-note',help='File containing the explicit team decision for fixed-epoch training')
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--loader-file', type=Path, default=ROOT / 'data.py')
+    p.add_argument('--config', type=Path, default=ROOT / 'configs/role1_data_v1.json')
+    p.add_argument('--class-counts', nargs=2, type=int, help='Optional assertion; read from Role 1 by default')
+    p.add_argument('--normalization', type=Path, help='Optional assertion against the actual Role 1 normalizer')
+    p.add_argument('--check-only', action='store_true')
+    p.add_argument('--protocol', choices=['smoke', 'validation'], default='smoke')
+    p.add_argument('--run-dir', type=Path, help='Fresh directory; default is derived from protocol and learning rate')
+    p.add_argument('--epochs', type=int, help='Default: 1 for smoke, 30 for validation')
+    p.add_argument('--lr', type=float, choices=[.001, .0003], default=.001)
+    p.add_argument('--trial-note', help='Validation-only justification for the optional second learning rate')
+    p.add_argument('--device', default='cpu')
+    p.add_argument('--threads', type=int, default=1)
+    p.add_argument('--evaluate-run', type=Path, help='Completed validation run to evaluate without training')
+    p.add_argument('--split', choices=['val', 'test'], default='val')
+    p.add_argument('--selection-note', help='Required for test: explain the validation-only choice across trials')
     return p
 
-if __name__=='__main__':run(parser().parse_args())
+
+if __name__ == '__main__':
+    run(parser().parse_args())

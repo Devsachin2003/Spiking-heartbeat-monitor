@@ -1,0 +1,59 @@
+{
+  "scope": "Workflow implementation verification; not final classification results",
+  "date": "2026-12-01",
+  "integrated_main": "23b63fdfc6ff80f26ce22e535068af3537506739",
+  "role3_base": "1527f758b20fa865936da171ec1f75be8afef248",
+  "baseline_executable_ast_unchanged": true,
+  "shared_teammate_sources_unchanged_from_main": true,
+  "source_sha256": {
+    "baseline.py": "c97ad6ad307a037f70819bb2ca2e5aeb6594cc27bde978e82b873be2bddb5f31",
+    "baseline_train.py": "3cdaf3b0d7be5eafbbe0d2604fb6a2abeb35b43defd188336958f945bf571645",
+    "train_eval.py": "afea2244520652975c27dde36d035fc328888b5cf054270c30b282ffe39c519d",
+    "data.py": "ac8302a3d4fa8d7f8a728b8f6782be7714d294c31ff5000d517e899363f3e796"
+  },
+  "python": "3.11.0 (v3.11.0:deaf509e8f, Oct 24 2022, 14:43:23) [Clang 13.0.0 (clang-1300.0.29.30)]",
+  "versions": {
+    "torch": "2.14.1",
+    "numpy": "2.4.6",
+    "wfdb": "4.3.1"
+  },
+  "full_suite": {
+    "command": "python -m pytest -q -p no:cacheprovider",
+    "passed": 72,
+    "skipped": 2,
+    "skip_reason": "CUDA unavailable",
+    "full_data_test_executed": true
+  },
+  "real_data_smoke": {
+    "command": "python baseline_train.py --protocol smoke --run-dir runs/baseline/workflow_smoke",
+    "train_beats": 67047,
+    "train_batches": 1048,
+    "epochs": 1,
+    "seed": 42,
+    "lr": 0.001,
+    "device": "cpu",
+    "threads": 1,
+    "printed_weighted_training_loss": 0.188,
+    "parameter_tensors_changed": [
+      "fc1.weight",
+      "fc1.bias",
+      "fc2.weight",
+      "fc2.bias"
+    ],
+    "finite_gradient_calls": {
+      "fc1.weight": 1048,
+      "fc1.bias": 1048,
+      "fc2.weight": 1048,
+      "fc2.bias": 1048
+    },
+    "reload_logits_match": true,
+    "checkpoint_sha256": "1ece773bfa5e269a9c16c02c7f5ec231a7e3ba66ebacff1d50ba2da4decbfcd5",
+    "checkpoint_path": "runs/baseline/workflow_smoke/last.pt",
+    "validation_evaluated": false,
+    "test_evaluated": false
+  },
+  "validation_and_evaluation_software_checks": "Synthetic fixtures cover shared fit/evaluate, earlier best checkpoint reload, ties, run snapshots, learning-curve export, changed artifacts/data, no overwrite, and test selection record.",
+  "final_baseline_training": "Not run",
+  "final_test_evaluation": "Not run",
+  "publication": "No GitHub push or PR modification performed."
+}

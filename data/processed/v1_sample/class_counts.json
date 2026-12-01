@@ -1,0 +1,10 @@
+{
+  "order": [
+    "normal",
+    "abnormal"
+  ],
+  "train": [
+    128,
+    128
+  ]
+}

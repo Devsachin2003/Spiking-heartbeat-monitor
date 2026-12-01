@@ -1,4 +1,2 @@
-# Baseline/integration verification only. Role 1 must provide loader dependencies.
-# Tested locally with Python 3.11 on CPU.
-torch==2.14.1
-pytest==9.1.1
+# Compatibility entry point: install the shared project dependencies.
+-r requirements.txt

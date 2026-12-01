@@ -1,3 +1,8 @@
-# Current verified Role 3 dependencies. Extend with teammates' actual requirements.
--r requirements_role3.txt
-# Optional notebook environment: install jupyterlab separately if needed.
+# Shared runtime and tests for all four roles.
+torch>=2.2
+numpy>=1.26
+pandas>=2.0
+wfdb>=4.1
+snntorch==1.0.0
+matplotlib>=3.8
+pytest>=8.0

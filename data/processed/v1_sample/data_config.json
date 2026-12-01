@@ -1,0 +1,40 @@
+{
+  "protocol": "v1",
+  "mode": "sample",
+  "lead": "MLII",
+  "fs": 360,
+  "window": [
+    -90,
+    166
+  ],
+  "normal_symbols": [
+    "N"
+  ],
+  "abnormal_symbols": [
+    "A",
+    "E",
+    "F",
+    "J",
+    "L",
+    "R",
+    "S",
+    "V",
+    "a",
+    "e",
+    "j"
+  ],
+  "splits": {
+    "train": [
+      101,
+      106
+    ]
+  },
+  "excluded_records": [
+    102,
+    104,
+    107,
+    217
+  ],
+  "sample_per_label": 128,
+  "seed": 42
+}
