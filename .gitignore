@@ -219,12 +219,16 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Role 1 data: raw and full processed data stay local; the small sample is shared
-# Raw MIT-BIH download and full processed data stay local (everyone rebuilds them).
-data/mitdb/
+# Raw/full ECG data stay local; keep Role 1's shared sample in Git.
+data/mitdb
 data/processed/*
-# Keeping the small shared sample so teammates can start without downloading.
 !data/processed/v1_sample/
 
-# Local training outputs and checkpoints
+# Local experiment outputs and checkpoints
 runs/
+*.pt
+*.pth
+.DS_Store
+
+# One finalized, small checkpoint is part of the reproducible Role 3 handoff.
+!results/role3/best.pt

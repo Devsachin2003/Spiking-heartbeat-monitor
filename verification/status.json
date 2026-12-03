@@ -1,0 +1,36 @@
+{
+  "scope": "Synthetic software verification only; no real ECG training performed",
+  "date": "2026-11-12",
+  "repository": "https://github.com/Devsachin2003/Spiking-heartbeat-monitor",
+  "inspected_shared_branch": "feature/training-evaluation",
+  "base_commit": "4261abe",
+  "local_branch": "feature/role3-baseline-integration",
+  "python": "3.11.0",
+  "torch": "2.14.1",
+  "device": "cpu",
+  "test_command": "PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q -p no:cacheprovider",
+  "test_result": ".................................s.s...............                      [100%]\n49 passed, 2 skipped in 1.29s",
+  "shared_files_unchanged": {
+    "train_eval.py": true,
+    "README_ROLE4.md": true
+  },
+  "baseline_and_original_tests_identical": true,
+  "source_sha256": {
+    "baseline.py": "d4fd7dd99f30d9983b0d46d1455effa621ca4c11f1f366126cb5f70b059bd153",
+    "baseline_train.py": "54b489a221ccccbf844b8d4fe204b5e9f71f3bf4bdedb5f8eae5256a3abdd05f",
+    "train_eval.py": "8bcc6cda8b107634f13a93404f249786db7af42a3372abad8a172f42a20e92bd",
+    "tests/test_role3_integration.py": "27de977c2a33233572e147e9af236b6599979db560aaca123d5f014128db00f2"
+  },
+  "real_data_smoke_run": "Blocked: actual Role 1 code/config/counts/provenance unavailable",
+  "full_training": "Not run; data and shared training protocol unresolved",
+  "real_data_checkpoint": null,
+  "classification_metrics": null,
+  "protocol_difference_resolved": false,
+  "synthetic_checkpoint_tests": "Temporary pytest fixtures; not delivered as ECG model weights",
+  "notebook_verification": {
+    "path": "notebooks/baseline_demo.ipynb",
+    "executed_code_cells": 3,
+    "scope": "Synthetic model forward checks only; no ECG or training"
+  },
+  "branch_base": "origin/main after Role 4 trainer merge"
+}

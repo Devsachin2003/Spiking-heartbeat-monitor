@@ -1,0 +1,36 @@
+{
+  "split": "test",
+  "checkpoint_path": "results/role3/best.pt",
+  "checkpoint_epoch": 1,
+  "n_beats": 20224,
+  "class_counts": {
+    "normal": 17687,
+    "abnormal": 2537
+  },
+  "balanced_accuracy": 0.5533257781999473,
+  "abnormal_recall": 0.30074891604257,
+  "abnormal_precision": 0.18183984747378457,
+  "abnormal_f1": 0.2266448834100698,
+  "accuracy": 0.7425336234177216,
+  "confusion_matrix": [
+    [
+      14254,
+      3433
+    ],
+    [
+      1774,
+      763
+    ]
+  ],
+  "class_order": [
+    0,
+    1
+  ],
+  "confusion_matrix_axes": {
+    "rows": "true",
+    "columns": "predicted"
+  },
+  "undefined_precision_f1": 0.0,
+  "absent_class_recall_or_balanced_accuracy": null,
+  "path_note": "Checkpoint path made repository-relative; numerical metrics unchanged."
+}
