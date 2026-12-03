@@ -1,0 +1,28 @@
+usage: baseline_train.py [-h] --loader-file LOADER_FILE --config CONFIG
+                         --class-counts NORMAL ABNORMAL --normalization
+                         NORMALIZATION [--run-dir RUN_DIR] [--epochs EPOCHS]
+                         [--lr LR] [--device DEVICE] [--check-only]
+                         [--protocol {smoke,fixed-epochs}]
+                         [--protocol-note PROTOCOL_NOTE]
+
+Role 3 adapter for Role 4's unchanged fit(); no competing trainer or
+evaluator.
+
+options:
+  -h, --help            show this help message and exit
+  --loader-file LOADER_FILE
+                        Actual Role 1 source file exporting get_loaders
+  --config CONFIG       Actual Role 1 loader JSON config
+  --class-counts NORMAL ABNORMAL
+  --normalization NORMALIZATION
+                        Role 1 training-scaler evidence JSON
+                        (mean,std,fit_split,ddof)
+  --run-dir RUN_DIR
+  --epochs EPOCHS
+  --lr LR
+  --device DEVICE
+  --check-only
+  --protocol {smoke,fixed-epochs}
+  --protocol-note PROTOCOL_NOTE
+                        File containing the explicit team decision for fixed-
+                        epoch training

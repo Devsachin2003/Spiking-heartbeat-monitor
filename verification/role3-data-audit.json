@@ -1,0 +1,121 @@
+{
+  "loader_config": {
+    "data_dir": "data",
+    "mode": "full",
+    "batch_size": 64,
+    "seed": 42,
+    "num_workers": 0
+  },
+  "class_counts": [
+    51961,
+    15086
+  ],
+  "normalization": {
+    "mean": -0.30874518785936655,
+    "std": 0.49114342933765864,
+    "fit_split": "train",
+    "ddof": 0,
+    "computed_on": "all samples of all retained training windows",
+    "units": "mV",
+    "mode": "full",
+    "protocol": "v1"
+  },
+  "data_audit": {
+    "train": {
+      "beats": 67047,
+      "class_counts": [
+        51961,
+        15086
+      ],
+      "record_ids": [
+        "101",
+        "106",
+        "108",
+        "111",
+        "112",
+        "114",
+        "115",
+        "116",
+        "119",
+        "122",
+        "123",
+        "124",
+        "200",
+        "203",
+        "205",
+        "208",
+        "209",
+        "212",
+        "213",
+        "214",
+        "215",
+        "220",
+        "221",
+        "222",
+        "228",
+        "230",
+        "233",
+        "234"
+      ],
+      "patients": 28,
+      "normalized_mean": -3.007221627999334e-08,
+      "normalized_population_std": 0.9999999920429599,
+      "shuffle_seed": "42, set before loader construction; explicit loader/sampler generators reset to 42"
+    },
+    "val": {
+      "beats": 13408,
+      "class_counts": [
+        4868,
+        8540
+      ],
+      "record_ids": [
+        "105",
+        "109",
+        "118",
+        "207",
+        "223",
+        "231"
+      ],
+      "patients": 6
+    },
+    "test": {
+      "beats": 20224,
+      "class_counts": [
+        17687,
+        2537
+      ],
+      "record_ids": [
+        "100",
+        "103",
+        "113",
+        "117",
+        "121",
+        "201",
+        "202",
+        "210",
+        "219",
+        "232"
+      ],
+      "patients": 9
+    },
+    "normalization_evidence": {
+      "mean": -0.30874518785936655,
+      "std": 0.49114342933765864,
+      "fit_split": "train",
+      "ddof": 0,
+      "computed_on": "all samples of all retained training windows",
+      "units": "mV",
+      "mode": "full",
+      "protocol": "v1"
+    },
+    "scope": "Structure, counts, patient IDs and normalized moments checked; scaler fit provenance declared by Role 1 and requires source review."
+  },
+  "data_sha256": {
+    "windows.npz": "3f00f9f943dc9bf6279f114d638702946862c88b4b6546ce565cd513b3c2bb4c",
+    "manifest.csv": "c57a555eecd36f3141002731e0fb324c59616a7083cfd26e3555fb1c9f9d8379",
+    "normalization.json": "fc84e74299a8497e21db9d8701afd37f5f3655b49f2f80a3594b56f8eee67d18",
+    "class_counts.json": "09d7b6e6ba3daa06a747819bcf77519e9c67cfadd54af5c5a14d97c9b602b6ba",
+    "data_config.json": "79acb745aa7c41826c0930339467ac794d3089c289448ab8bc1c5a9a125f3163"
+  },
+  "path_note": "Data directory shown repository-relative; actual local run stores its resolved path."
+}

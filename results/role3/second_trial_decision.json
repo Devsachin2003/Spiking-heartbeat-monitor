@@ -1,0 +1,9 @@
+{
+  "decision": "Run the single permitted lr=0.0003 trial from seed-42 initialization.",
+  "reason": "The lr=0.001 run stopped after 9 epochs. Validation peaked at epoch 4 then fluctuated and fell as training loss continued decreasing; use the lower step size to assess validation stability.",
+  "first_trial_best_epoch": 4,
+  "first_trial_validation_balanced_accuracy": 0.7968877667855266,
+  "test_evaluated_in_this_team_pipeline": false,
+  "selection_rule": "Highest validation balanced accuracy; default-lr trial on ties.",
+  "maximum_trials": 2
+}

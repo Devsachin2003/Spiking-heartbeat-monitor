@@ -1,0 +1,2 @@
+# Compatibility entry point: install the shared project dependencies.
+-r requirements.txt

@@ -1,0 +1,7 @@
+{
+  "checkpoint_sha256": "85c5e726bfff4fa7255330c13f6895db9c62fd674afc4df026653d980d22a8ae",
+  "best_epoch": 1,
+  "validation_balanced_accuracy": 0.8078793978358885,
+  "selection_note": "Selected lr=0.0003 epoch 1 using validation balanced accuracy 0.8078793978358885 versus lr=0.001 epoch 4 score 0.7968877667855266. Two-trial budget exhausted. Baseline selection frozen before held-out evaluation; SNN remains separately coordinated by Roles 2 and 4.",
+  "test_used_for_selection": false
+}
