@@ -18,9 +18,9 @@ in `README_ROLE3.md` from the team repository.
    default-lr trial on a tie. Do not tune on held-out results.
 6. Coordinate selected baseline/SNN checkpoints with Role 4. Record the selection
    note, then export test predictions, metrics and cost through the shared evaluator.
-7. Give predictions to Role 1 and comparison artifacts to Role 4. Complete the
-   baseline results template, methods/results explanation and presentation.
-8. Push the verified Role 3 update, mark PR #2 ready for review, and merge after review.
+7. Give predictions to Role 1 and comparison artifacts to Role 4. Document the
+   results and interpretation with the run, checkpoint and data identifiers.
 
-The final baseline checkpoint and results are supplied. Remaining team work is
-SNN finalization, error analysis, the combined report/presentation and PR review.
+For the completed experiment, use the [baseline handoff](ROLE3_HANDOFF.md)
+and the [paired results](../results/role2/comparison/comparison.md) in the
+combined report and presentation.

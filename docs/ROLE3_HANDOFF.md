@@ -1,6 +1,6 @@
-# Role 3 handoff — workflow update
+# Role 3 baseline handoff
 
-Role 1's data and Role 4's validation trainer/evaluator are integrated locally.
+The baseline uses Role 1's data and Role 4's shared trainer and evaluator.
 The baseline architecture and cost contract are unchanged. The entry point now
 uses actual loader defaults, performs full-data preflight, supports smoke and
 validation-selected training, and delegates evaluation to the shared evaluator.
@@ -28,15 +28,25 @@ evaluation produced 55.33% balanced accuracy and 30.07% abnormal recall.
 Generalization is weak; report it accurately without test-driven retuning.
 
 The [portable handoff](../results/role3/README.md) includes the selected weights,
-normalization, histories, settings, prediction CSVs, metrics, costs and figures.
+normalization, histories, original trial logs, settings, predictions, metrics,
+costs and figures.
 The [final results section](baseline_results.md) is ready for the combined report.
 Every saved validation/test prediction and metric was independently verified;
 see `verification/role3-final-verification.json`.
 
-Role 1: join `results/role3/test/predictions.csv` to the data manifest for error
-analysis. Role 2: finalize the selected SNN checkpoint/results. Role 4: combine
-the supplied baseline metrics/figures with SNN results and assemble the report.
-No final SNN metrics or comparative performance claims are made by Role 3.
+Colab Tesla T4 verification: both baseline CUDA tests passed.
 
-PR #2 carries the Role 3 contribution. A push updates that PR; main changes only
-after the team reviews and merges it.
+## Baseline presentation notes
+
+- The conventional reference was an 8,808-parameter MLP that classified a
+  256-sample ECG window. We selected its checkpoint by validation balanced
+  accuracy, which was 80.79% at epoch 1.
+- On held-out patients, balanced accuracy fell to 55.33%. The MLP detected
+  30.07% of abnormal beats versus 7.13% for the SNN on the same test set.
+- `A` and `R` beats accounted for 94.7% of the baseline's misses. The baseline
+  used 8,772 dense MACs per beat. The operation counts describe inference work
+  under the stated execution assumptions.
+
+See the [paired results](../results/role2/comparison/comparison.md) for the
+combined report and the [baseline report](baseline_results.md) for figures and
+the analysis behind these notes.
