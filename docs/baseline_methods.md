@@ -46,4 +46,5 @@ The selected model achieved 55.33% test balanced accuracy and 30.07% abnormal
 recall. See `baseline_results.md` for full results and limitations,
 `results/role3/` for evidence, and `verification/role3-final-verification.json` for
 independent replay of every saved validation/test prediction. No post-test tuning
-was performed. The final SNN comparison remains team work.
+was performed. The [paired comparison](../results/role2/comparison/comparison.md)
+reports the final SNN and baseline metrics on the same held-out beats.
