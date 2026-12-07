@@ -1,0 +1,30 @@
+{
+  "criterion": "Highest validation balanced accuracy; default learning rate on ties",
+  "trials": [
+    {
+      "trial": "seed42_lr001",
+      "lr": 0.001,
+      "epochs_run": 6,
+      "best_epoch": 1,
+      "validation_balanced_accuracy": 0.6682793909082687,
+      "checkpoint_sha256": "06a713bdd1ca2ca01904f81d103e23d3aeda8ba8f8ad8c742c94b8b10d06f5a3"
+    },
+    {
+      "trial": "seed42_lr0003",
+      "lr": 0.0003,
+      "epochs_run": 6,
+      "best_epoch": 1,
+      "validation_balanced_accuracy": 0.788037636219136,
+      "checkpoint_sha256": "29cb81729318bdce226c748fea039bd11d88f61a8d24f0e5aa6f4c0249b309e4"
+    }
+  ],
+  "selected": {
+    "trial": "seed42_lr0003",
+    "lr": 0.0003,
+    "epochs_run": 6,
+    "best_epoch": 1,
+    "validation_balanced_accuracy": 0.788037636219136,
+    "checkpoint_sha256": "29cb81729318bdce226c748fea039bd11d88f61a8d24f0e5aa6f4c0249b309e4"
+  },
+  "test_used_for_selection": false
+}

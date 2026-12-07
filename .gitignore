@@ -230,5 +230,6 @@ runs/
 *.pth
 .DS_Store
 
-# One finalized, small checkpoint is part of the reproducible Role 3 handoff.
+# Finalized small checkpoints are part of the reproducible model handoffs.
+!results/role2/best.pt
 !results/role3/best.pt

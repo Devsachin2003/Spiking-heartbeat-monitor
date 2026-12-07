@@ -1,0 +1,35 @@
+{
+  "split": "val",
+  "checkpoint_path": "results/role2/best.pt",
+  "checkpoint_epoch": 1,
+  "n_beats": 13408,
+  "class_counts": {
+    "normal": 4868,
+    "abnormal": 8540
+  },
+  "balanced_accuracy": 0.788037636219136,
+  "abnormal_recall": 0.7221311475409836,
+  "abnormal_precision": 0.8966269264321024,
+  "abnormal_f1": 0.7999740562978337,
+  "accuracy": 0.7699880668257757,
+  "confusion_matrix": [
+    [
+      4157,
+      711
+    ],
+    [
+      2373,
+      6167
+    ]
+  ],
+  "class_order": [
+    0,
+    1
+  ],
+  "confusion_matrix_axes": {
+    "rows": "true",
+    "columns": "predicted"
+  },
+  "undefined_precision_f1": 0.0,
+  "absent_class_recall_or_balanced_accuracy": null
+}
