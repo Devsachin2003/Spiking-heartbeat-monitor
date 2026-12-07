@@ -213,18 +213,18 @@ def main():
     data.add_argument("--download", action="store_true")
     data.set_defaults(action=prepare)
 
-    fit = commands.add_parser("train", help="Train a frozen model or reproduce a development trial.")
+    fit = commands.add_parser("train", help="Train a frozen model or replay a frozen development recipe.")
     fit.add_argument("--data-dir", type=Path, default=DEFAULT_DATA)
     source = fit.add_mutually_exclusive_group(required=True)
     source.add_argument("--model", choices=NAMES)
-    source.add_argument("--trial")
+    source.add_argument("--trial", help="Trial catalogue key, including its model suffix.")
     fit.add_argument("--fold", type=int, choices=range(3))
     fit.add_argument("--seed", type=int, choices=(42, 43), default=42)
     fit.add_argument("--smoke", action="store_true")
     fit.add_argument("--output", type=Path, required=True)
     fit.set_defaults(action=train_command)
 
-    evaluation = commands.add_parser("evaluate", help="Evaluate matched fold checkpoints.")
+    evaluation = commands.add_parser("evaluate", help="Replay predictions on a matched development fold.")
     evaluation.add_argument("--data-dir", type=Path, default=DEFAULT_DATA)
     evaluation.add_argument("--models", choices=NAMES, nargs="+", default=PRINCIPAL)
     evaluation.add_argument("--fold", type=int, choices=range(3))
@@ -256,7 +256,9 @@ def main():
     ecg.add_argument("--output", type=Path, required=True)
     ecg.set_defaults(action=waveform_command)
 
-    check = commands.add_parser("verify", aliases=["reproduce"], help="Verify packaged metrics and checkpoints.")
+    check = commands.add_parser(
+        "verify", aliases=["reproduce"], help="Verify checkpoint integrity and reported development results."
+    )
     check.add_argument("--data-dir", type=Path, default=DEFAULT_DATA)
     check.add_argument("--protocol", action="store_true")
     check.add_argument("--output", type=Path)

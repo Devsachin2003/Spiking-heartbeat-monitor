@@ -1,4 +1,4 @@
-"""Regression checks for Phase 8 time reduction and operation accounting."""
+"""Regression checks for time reduction and operation accounting."""
 
 import numpy as np
 import pytest

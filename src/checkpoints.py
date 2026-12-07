@@ -1,4 +1,4 @@
-"""Load hash-verified models from full development fits or held-out folds."""
+"""Load hash-verified full-development, fold, and historical checkpoints."""
 
 from dataclasses import fields
 import gzip
@@ -10,7 +10,9 @@ import torch
 from .artifacts import digest, frozen_config_digest
 from .data.splitting import PROTOCOL_PATH
 from .models import ModelOptions, build_model, count_trainable_parameters, describe_model
+from .models.ann import BaselineMLP
 from .models.options import DEFAULT
+from .models.snn_common import SpikingHeartbeatClassifier
 from .settings import StudySettings, settings_from_mapping
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,6 +30,21 @@ ORIGINAL_ARCHITECTURES = {
             "encoder": "binary last-reference delta, threshold 0.1", "readout_bins": 1,
             "bins_use_time_order": True},
 }
+_EARLY_FOUR_BIN = {key: value for key, value in ORIGINAL_ARCHITECTURES["snn"].items()
+                   if key != "bins_use_time_order"}
+_EARLY_FOUR_BIN["readout_bins"] = 4
+EARLY_READOUT_ARCHITECTURES = {
+    "snn_bins": {**_EARLY_FOUR_BIN, "bins_use_time_order": True},
+    "snn_bins_unordered": {**_EARLY_FOUR_BIN, "readout_control": "snn_bins_unordered"},
+    "snn_bins_repeated": {**_EARLY_FOUR_BIN, "readout_control": "snn_bins_repeated"},
+}
+
+
+def _uses_legacy_defaults(variant, architecture):
+    """Match the descriptive metadata from the original and early readout trials."""
+    return architecture is not None and architecture in (
+        ORIGINAL_ARCHITECTURES.get(variant), EARLY_READOUT_ARCHITECTURES.get(variant)
+    )
 
 
 def read_json(path):
@@ -50,7 +67,7 @@ def trial_catalog():
 def trial_settings(config):
     variant = config["variant"]
     architecture = config["architecture"]
-    model = ({} if architecture == ORIGINAL_ARCHITECTURES.get(variant) else
+    model = ({} if _uses_legacy_defaults(variant, architecture) else
              {f.name: architecture.get(f.name, f.default) for f in fields(ModelOptions)})
     values = {
         **{f.name: config.get(f.name, f.default) for f in fields(StudySettings)
@@ -70,9 +87,9 @@ def _load(path, metadata, config, settings, device):
     recorded = config["architecture"]
     # Early checkpoints predate the temporal-resolution metadata fields.
     required = architecture.keys() - TEMPORAL_FIELDS
-    original = settings.model == DEFAULT and recorded == ORIGINAL_ARCHITECTURES.get(variant)
+    legacy = settings.model == DEFAULT and _uses_legacy_defaults(variant, recorded)
     modern = required <= recorded.keys() and all(architecture.get(key) == value for key, value in recorded.items())
-    if not (original or modern):
+    if not (legacy or modern):
         raise ValueError(f"Architecture differs from fitted configuration: {path}")
     payload = torch.load(path, map_location="cpu", weights_only=True)
     if payload["epoch"] != config["epochs"] or count_trainable_parameters(model) != config["parameter_count"]:
@@ -99,6 +116,24 @@ def load_principal(name, device="cpu"):
         raise ValueError(f"Fit metadata conflict with the frozen recipe for {name}.")
     model = _load(FITS / entry["checkpoint"], entry, config, study, device)
     return model, {**config, "checkpoint_sha256": entry["checkpoint_sha256"]}, study
+
+
+def load_historical(name, device="cpu"):
+    """Load an original validation-selected fit and return its archived metadata."""
+    model_class = {"original_ann": BaselineMLP, "original_snn": SpikingHeartbeatClassifier}[name]
+    entry = read_json(FITS / "historical_baselines.json")["models"][name]
+    path = FITS / entry["checkpoint"]
+    if digest(path) != entry["checkpoint_sha256"]:
+        raise ValueError(f"Historical checkpoint hash differs from metadata: {path}")
+    model = model_class()
+    payload = torch.load(path, map_location="cpu", weights_only=True)
+    selected = entry["selection"]["selected"]
+    if (payload["epoch"] != selected["best_epoch"]
+            or payload["val_balanced_accuracy"] != selected["validation_balanced_accuracy"]
+            or count_trainable_parameters(model) != entry["parameter_count"]):
+        raise ValueError(f"Historical checkpoint metadata disagree: {path}")
+    model.load_state_dict(payload["model_state"], strict=True)
+    return model.to(device).eval(), entry
 
 
 def load_fold(name, fold, seed, device="cpu"):

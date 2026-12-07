@@ -160,7 +160,7 @@ def measure(call, beats, *, cuda=True, warmup=2, repeats=7):
 
 @torch.no_grad()
 def profile_matched(model, config, options, windows, labels):
-    """Measure the Phase 8 inference paths on a shared 128-beat cohort."""
+    """Measure inference and spike activity on a shared 128-beat development cohort."""
     variant, norm = config["variant"], config["normalization"]
     measurements = {}
     for size in (1, 128):

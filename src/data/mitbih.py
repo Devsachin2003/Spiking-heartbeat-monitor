@@ -356,7 +356,7 @@ def get_datasets(config: dict | None = None) -> dict:
 
 
 def get_loaders(config: dict | None = None):
-    """THE MAIN FUNCTION: return (train_loader, val_loader, test_loader).
+    """Return PyTorch loaders for the original train, validation and test partition.
 
     - The training loader shuffles its beats every epoch, using a fixed seed so
       the order is the same on every computer.

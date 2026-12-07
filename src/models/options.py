@@ -2,11 +2,6 @@
 
 from dataclasses import dataclass
 
-VARIANTS = ("ann", "ann_rr", "snn", "snn_no_bias", "snn_zero_bias",
-            "snn_analog", "snn_residual", "snn_rr", "snn_bins", "snn_bins_unordered",
-            "snn_bins_repeated")
-
-
 @dataclass(frozen=True)
 class ModelOptions:
     rhythm: bool = False

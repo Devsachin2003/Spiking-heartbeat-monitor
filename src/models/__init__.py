@@ -8,12 +8,12 @@ from ..data.mitbih import FS, WINDOW
 
 from .ann import BaselineMLP, OptimizedANN, StudyANN
 from .encoding import encoding_name
-from .options import DEFAULT, ModelOptions, VARIANTS, uses_rhythm
+from .options import DEFAULT, ModelOptions, uses_rhythm
 from .snn_accuracy import AccuracySNN
 from .snn_common import DevelopmentSNN
 from .snn_efficiency import EfficiencySNN
 
-__all__ = ["AccuracySNN", "EfficiencySNN", "OptimizedANN", "ModelOptions", "VARIANTS",
+__all__ = ["AccuracySNN", "EfficiencySNN", "OptimizedANN", "ModelOptions",
            "build_model", "count_trainable_parameters", "describe_model", "forward_logits"]
 
 

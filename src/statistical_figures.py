@@ -1,4 +1,4 @@
-"""Render the Phase 10.5 paper figures from exported statistics."""
+"""Render report and supplementary figures from exported statistics."""
 
 import argparse
 import csv
