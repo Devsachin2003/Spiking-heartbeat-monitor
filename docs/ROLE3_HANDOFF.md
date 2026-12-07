@@ -34,6 +34,8 @@ The [final results section](baseline_results.md) is ready for the combined repor
 Every saved validation/test prediction and metric was independently verified;
 see `verification/role3-final-verification.json`.
 
+Colab Tesla T4 verification: both baseline CUDA tests passed.
+
 ## Baseline presentation notes
 
 - The conventional reference was an 8,808-parameter MLP that classified a
