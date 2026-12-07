@@ -42,13 +42,35 @@ Test confusion matrix, true labels in rows and predictions in columns:
 ![Test confusion matrix](../results/role3/confusion_matrix.png)
 
 The baseline misses 1,774 of 2,537 abnormal test beats and raises 3,433 false
-alarms among 17,687 normal beats. Validation balanced accuracy drops by 25.46
-percentage points on test. The validation split is 63.7% abnormal versus 12.5%
-in test; prevalence affects overall accuracy/precision, while the lower balanced
-accuracy also reflects weaker class-specific performance. The model uses one
-heartbeat window and no rhythm/RR context. A single patient split and seed limit
-generalization claims. Role 1 can investigate patient/subtype differences using
-the provided predictions and manifest; causal explanations require that analysis.
+alarms among 17,687 normal beats. Balanced accuracy drops by 25.46 percentage
+points from validation to test. Abnormal recall falls from 96.91% to 30.07%,
+while normal recall rises from 64.67% to 80.59%. Abnormal beats make up 63.7% of
+validation and 12.5% of test. This prevalence shift affects ordinary accuracy
+and precision. Balanced accuracy weights both recalls equally, so the drop
+reflects the large decline in abnormal recall despite higher normal recall.
+
+### Where the baseline makes errors
+
+We joined the [saved test predictions](../results/role3/test/predictions.csv) to
+the full-data manifest by `beat_id`. The baseline flags ventricular premature
+beats (`V`) much more often than atrial premature beats (`A`) or right bundle
+branch block beats (`R`) in this test set.
+
+| Test annotation | Abnormal beats | Detected | Missed | Detection rate |
+| --- | ---: | ---: | ---: | ---: |
+| `V` | 477 | 453 | 24 | 94.97% |
+| `A` | 1,492 | 177 | 1,315 | 11.86% |
+| `R` | 397 | 32 | 365 | 8.06% |
+
+`A` and `R` account for 1,680 of the 1,774 missed abnormal beats (94.7%).
+Records `219` and `117` account for 2,831 of the 3,433 false alarms (82.5%):
+2,027 of 2,082 normal beats in `219` and 804 of 1,533 in `117` were flagged.
+Validation contains 7,451 `L` or `R` beats, whereas test contains 397 `R` beats
+and zero `L` beats. This difference in beat mix makes the validation score a
+limited guide to test performance. The table describes associations in this
+split. The model uses one heartbeat window without rhythm or RR context, and
+the test set covers nine patients. Both limit what we can conclude about why
+the model fails or how well it would generalize to another cohort.
 
 ![Selected-run learning curves](../results/role3/learning_curves.png)
 
@@ -66,14 +88,19 @@ selected weights were produced by the merged team pipeline, not copied from
 prior independent local experiments.
 
 The [portable handoff](../results/role3/README.md) contains the selected checkpoint,
-normalization, source/data hashes, histories, validation/test predictions and
-metrics, selection evidence and figures. Run `python scripts/verify_baseline_handoff.py`
-after preparing full data to verify every prediction and recompute saved metrics
-and operation counts. Verification does not retrain or choose a new model.
+normalization, source/data hashes, histories, original logs, validation/test
+predictions and metrics, selection evidence and figures. After preparing full
+data, run `python scripts/verify_baseline_handoff.py` to replay every prediction
+and recompute the saved metrics and operation counts.
 
-## Team completion boundary
+## Comparison with the final SNN
 
-Role 3's implementation, real-data integration, final baseline training, selected
-checkpoint, held-out results and baseline report section are complete. The SNN
-comparison, patient/subtype analysis, combined report and final presentation
-remain team work. No final SNN metrics or comparative superiority are claimed here.
+On the same 20,224 held-out beats, the MLP reached 55.33% balanced accuracy
+and 30.07% abnormal recall versus 45.56% and 7.13% for the SNN. The MLP detected
+763 abnormal beats and raised 3,433 false alarms. The SNN detected 181 abnormal
+beats and raised 2,833 false alarms. Both models missed most abnormal beats.
+These results describe the two selected models on the fixed split of nine test
+patients. See the [paired comparison](../results/role2/comparison/comparison.md)
+for the full metric and operation counts, and the
+[record and annotation breakdown](../results/role2/comparison/errors_by_record_and_annotation.csv)
+for model-specific error counts.

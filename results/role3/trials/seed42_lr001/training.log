@@ -1,0 +1,10 @@
+Epoch 1/30 | train loss: 0.1880 | val balanced accuracy: 0.7574
+Epoch 2/30 | train loss: 0.1189 | val balanced accuracy: 0.7287
+Epoch 3/30 | train loss: 0.1065 | val balanced accuracy: 0.7636
+Epoch 4/30 | train loss: 0.1010 | val balanced accuracy: 0.7969
+Epoch 5/30 | train loss: 0.0955 | val balanced accuracy: 0.7418
+Epoch 6/30 | train loss: 0.0897 | val balanced accuracy: 0.6820
+Epoch 7/30 | train loss: 0.0850 | val balanced accuracy: 0.7168
+Epoch 8/30 | train loss: 0.0815 | val balanced accuracy: 0.5864
+Epoch 9/30 | train loss: 0.0783 | val balanced accuracy: 0.7563
+Early stopping at epoch 9.
