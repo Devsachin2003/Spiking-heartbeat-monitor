@@ -233,6 +233,8 @@ runs/
 # Finalized small checkpoints are part of the reproducible model handoffs.
 !results/role2/best.pt
 !results/role3/best.pt
+!results/models/*.pt
+!results/study/checkpoints/*.pt
 
 # Original trial logs listed in the Role 3 artifact manifest.
 !/results/role3/trials/seed42_lr0003/training.log

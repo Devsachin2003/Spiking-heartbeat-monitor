@@ -50,7 +50,7 @@ At seed 42, ordered bins improved mean balanced accuracy by +11.87 percentage po
 
 At seed 43, ordered bins improved mean balanced accuracy by +12.27 percentage points and mean abnormal recall by +21.69 points versus the original SNN. Balanced accuracy improved on 3 of 3 folds. Relative to the ANN, ordered bins changed mean balanced accuracy by +2.00 points, normal recall by -4.99 points and abnormal recall by +8.98 points.
 
-![Frozen development balanced accuracy](../runs/experimental/frozen-summary/balanced_accuracy.png)
+![Frozen development balanced accuracy](../results/study/figures/balanced_accuracy.png)
 
 ## Preliminary screen
 
@@ -70,7 +70,7 @@ The original screening folds used validation balanced accuracy to select epochs.
 
 The checkpoint audit reproduced 4,484 and 3,429 hidden spikes on a constant zero-normalized window using the official SNN forward pass. Removing hidden biases eliminated these spikes in screening and lowered normal recall from 74.03% to 17.04%. The zero-initialized trainable-bias model retained lower background firing. Residual delta lowered fixed-step reconstruction error from 0.781 to 0.517 normalized units, increasing sample-step occupancy from 18.84% to 23.97%. Signed current preserved waveform amplitude and underperformed binary delta in that screen.
 
-![Official checkpoint zero-input and real-input activity](../runs/experimental/frozen-summary/checkpoint_activity.png)
+![Official checkpoint zero-input and real-input activity](../results/study/figures/checkpoint_activity.png)
 
 ## Coursework and compute
 
@@ -84,7 +84,7 @@ The 18 frozen model-fold evaluations took 23.9 minutes in aggregate, including c
 
 ## Artifacts
 
-- [Frozen aggregate JSON](../runs/experimental/frozen-summary/summary.json) contains fold means and variability, pooled confusion matrices, subtype results and paired confidence intervals.
+- [Frozen aggregate JSON](../results/study/analyses/summary.json) contains fold means and variability, pooled confusion matrices, subtype results and paired confidence intervals.
 - [Experiment log](../context/EXPERIMENT_LOG.md) records commands, seeds, results, run times and interrupted attempts. Each run stores exact record IDs, input and source fingerprints, training-only normalization, checkpoint, metrics and per-beat predictions.
 - The project tests and official artifact manifests were verified. Hash-pinned source comment edits are available as a separate patch. [Comment patch](../context/SUBMISSION_COMMENTS.patch)
 
@@ -210,14 +210,11 @@ Timed passes use synchronized GPU wall time with normalized inputs already resid
 
 ### Final evaluation preparation
 
-The selected recipe fixes the model configurations, five epochs, seed 42, batch size 1,024, model-specific training settings and logit argmax decision. The final fit procedure refits preprocessing and class weights on all development beats.
-
-```powershell
-.venv/Scripts/python.exe -B -u -m experimental.release fit optimized-dev-fit
-.venv/Scripts/python.exe -B -u -m experimental.release evaluate-locked optimized-locked-eval --fitted runs/experimental/optimized-dev-fit
-```
-
-The second command is reserved for explicit approval. The locked set remains outside this study. [Final candidate recipe](../configs/experimental_optimized_candidates.json)
+The selected recipe fixes the model configurations, five epochs, seed 42,
+batch size 1,024, model-specific training settings and logit argmax. The
+saved fits learn preprocessing and class weights from all development beats.
+The final locked evaluation requires separate approval.
+[Saved fits](../results/models/manifest.json) [Recipe](../configs/experimental_optimized_candidates.json)
 
 ### Methods and scope
 
@@ -255,20 +252,23 @@ Checked patient and beat membership, labels, fixed final epochs, and balanced-ac
 | Band-pass SNN | 42 | +2.82 | -0.52 to +6.80 |
 | Band-pass SNN | 43 | +1.98 | -0.77 to +4.95 |
 
-![Balanced accuracy and atrial premature beat changes on the frozen development folds](../runs/experimental/optimization-summary/optimization_comparison.png)
+![Balanced accuracy and atrial premature beat changes on the frozen development folds](../results/study/figures/optimization_comparison.png)
 
 ### Completed full-development fit
 
 The selected ANN and SNN fit completed at 95.9 minutes into the optimization session. Both used all 80,455 development beats across 34 patients, with training-only statistics and fixed epoch-5 checkpoints. The saved weights were strictly reloaded and passed a synthetic-input forward check. No test data were scored.
 
-The fitted directory is `runs/experimental/optimized-dev-fit`. Its `fit.json` binds both checkpoint hashes to the final configuration. The locked-test command in the results report can use this directory following explicit approval.
+The saved checkpoint hashes are recorded with their final configurations.
+[Model manifest](../results/models/manifest.json)
 
 ## Phase 8 outcome
 
 Efficiency study result: `intermediate`. The optimized ANN and accuracy-focused SNN recipes and checkpoints retain their previous hashes. The locked test remains approval-gated.
 
-Full trade-offs, common-cohort profiles and verification are in `docs/efficiency_optimization.md`. Reproducible outputs are under `runs/experimental/phase8`.
+Full trade-offs, common-cohort profiles and verification are in [the efficiency report](efficiency_optimization.md).
 
 The efficiency SNN uses 192 simulation steps and 7,114 trainable parameters. It reached 80.49% mean development BA versus 81.71% for the accuracy SNN, with 42.3% fewer dense MACs.
 
-The efficiency recipe and verified full-development fit are in `configs/experimental_efficiency_candidate.json` and `runs/experimental/p8-efficiency-dev-fit`.
+The efficiency recipe and verified full-development fit are packaged with
+the principal models. [Recipe](../configs/experimental_efficiency_candidate.json)
+[Model manifest](../results/models/manifest.json)

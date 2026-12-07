@@ -4,11 +4,12 @@ import numpy as np
 import pytest
 import torch
 
-from experimental.models import (
-    ModelOptions, build_model, compute_cost, encode, spike_rate_penalty, temporal_average,
-)
-from experimental.preprocessing import causal_bandpass
-from experimental.settings import read_settings
+from src.data.preprocessing import causal_bandpass
+from src.efficiency import compute_cost
+from src.models import ModelOptions, build_model
+from src.models.encoding import encode, temporal_average
+from src.models.snn_common import spike_rate_penalty
+from src.settings import read_settings
 from snn import delta_encode
 
 

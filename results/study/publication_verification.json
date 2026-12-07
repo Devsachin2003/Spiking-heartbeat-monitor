@@ -1,0 +1,96 @@
+{
+  "historical_artifacts": 50,
+  "historical_artifacts_exact": 50,
+  "principal_checkpoint_sha256": {
+    "optimized_ann": "c6a13b8fb0877de6f326c5c9d6a3abe1b68340c921f696360f9be99d9da759dc",
+    "accuracy_snn": "f79a7951315c84520807859fb62c3c1744d4881f20cec79d84d45accc1091677",
+    "efficiency_snn": "cf8a5347aaf8ede44a9e4271288dcb5569939427138eb169516353dfd79e25e1"
+  },
+  "trial_cells": 118,
+  "verified_prediction_cells": 36,
+  "balanced_accuracy": {
+    "original_ann": 0.7857958704766026,
+    "optimized_ann": 0.7970364228676597,
+    "original_snn": 0.6724352764094961,
+    "accuracy_snn": 0.8171482300884845,
+    "compact_snn": 0.7746724502007827,
+    "efficiency_snn": 0.8049243753174065
+  },
+  "development_beats": 80455,
+  "development_records": 34,
+  "patient_leakage": false,
+  "locked_test_records_in_development": 0,
+  "parity": {
+    "optimized_ann": {
+      "cpu": {
+        "beats": 58,
+        "max_abs_logit_difference": 0.0
+      },
+      "cuda": {
+        "beats": 58,
+        "max_abs_logit_difference": 0.0
+      }
+    },
+    "accuracy_snn": {
+      "cpu": {
+        "beats": 58,
+        "max_abs_logit_difference": 0.0
+      },
+      "cuda": {
+        "beats": 58,
+        "max_abs_logit_difference": 0.0
+      }
+    },
+    "efficiency_snn": {
+      "cpu": {
+        "beats": 58,
+        "max_abs_logit_difference": 0.0
+      },
+      "cuda": {
+        "beats": 58,
+        "max_abs_logit_difference": 0.0
+      }
+    }
+  },
+  "regenerated_allocation": true,
+  "locked_test_scope": "excluded from development and Phase 9 evaluation",
+  "fold_0_seed_42_replay": {
+    "accuracy_snn": {
+      "beats": 26780,
+      "prediction_mismatches": 0,
+      "max_probability_difference": 0.0,
+      "balanced_accuracy": 0.7996180908498317
+    },
+    "efficiency_snn": {
+      "beats": 26780,
+      "prediction_mismatches": 0,
+      "max_probability_difference": 0.0,
+      "balanced_accuracy": 0.792075995169593
+    },
+    "optimized_ann": {
+      "beats": 26780,
+      "prediction_mismatches": 0,
+      "max_probability_difference": 0.0,
+      "balanced_accuracy": 0.8376754295725473
+    },
+    "original_ann": {
+      "beats": 26780,
+      "prediction_mismatches": 0,
+      "max_probability_difference": 0.0,
+      "balanced_accuracy": 0.8191644775257516
+    },
+    "original_snn": {
+      "beats": 26780,
+      "prediction_mismatches": 0,
+      "max_probability_difference": 0.0,
+      "balanced_accuracy": 0.6101003779963228
+    }
+  },
+  "phase8_protected_artifacts_exact": 177,
+  "historical_role_artifacts_exact": 50,
+  "archive_entries": 1380,
+  "exact_repack_files": 56,
+  "tests_passed": 90,
+  "prepared_from_raw_fingerprints_matched": true,
+  "dependency_check_passed": true
+}

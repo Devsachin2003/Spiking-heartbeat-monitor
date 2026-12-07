@@ -91,9 +91,9 @@ Device: NVIDIA GeForce RTX 5060 Laptop GPU. Synchronized wall times use two warm
 | Previous compact SNN | 0.77 / 58.75 | 314.73 | 422.60 | 505.77 | 253.1 | 24.52 |
 | Efficiency SNN (intermediate) | 0.86 / 43.31 | 244.24 | 318.27 | 306.37 | 417.8 | 21.48 |
 
-![Accuracy, dense work and measured inference latency](../runs/experimental/phase8/accuracy_efficiency.png)
+![Accuracy, dense work and measured inference latency](../results/study/figures/accuracy_efficiency.png)
 
-![Computational reductions relative to the accuracy SNN](../runs/experimental/phase8/computational_reductions.png)
+![Computational reductions relative to the accuracy SNN](../results/study/figures/computational_reductions.png)
 
 ### Selection and limitations
 
@@ -115,9 +115,10 @@ The optimized ANN remains the measured execution baseline. SNN event additions a
 
 ### Reproduction
 
-- `.venv/Scripts/python.exe -B -u -m experimental.phase8` uses the frozen development folds.
-- `.venv/Scripts/python.exe -B -u -m experimental.phase8_followup` runs the intermediate-grid fallback when the coarse shortlist misses.
-- `.venv/Scripts/python.exe -B -u -m experimental.phase8_profile` writes the common-cohort profiles.
-- `.venv/Scripts/python.exe -B -u -m experimental.phase8_finalize` verifies the exports and prepares the final fit.
-- Audited 18 Phase 8 exports with 402,425 prediction rows and 177 protected earlier artifacts.
-- Full-development epoch-5 checkpoint: `runs/experimental/p8-efficiency-dev-fit/snn_bins/best.pt`. Its recipe and content hashes passed strict reload with a synthetic input.
+Replay the archived numerical evidence with the final verification command
+and reproduce common-cohort timings with the CUDA profile command.
+[Reproducibility guide](reproducibility.md)
+
+The Phase 8 audit covered 18 exports, 402,425 prediction rows and 177 protected
+earlier artifacts. The selected epoch-5 full-development checkpoint is in
+the final model package. [Model manifest](../results/models/manifest.json)

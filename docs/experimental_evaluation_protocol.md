@@ -20,7 +20,7 @@ The initial allocator grouped records by patient, then evaluated 8,192 determini
 
 The revised allocation uses only the development manifest. It performs deterministic best-improving pair swaps of whole patients from 48 starts, with NumPy seed 271828 and fixed fold sizes 11, 11 and 12. The objective prioritizes attaining all feasible subtype coverage across folds, then balances normal and abnormal beat counts, beat counts in A, F, L, N, R and V, and the number of patients carrying each of those labels. These six subtypes have at least 500 development beats and at least three contributing patients. Ties are resolved by deterministic enumeration. Model metrics and test metadata play no role in the allocator.
 
-The protocol file has SHA-256 `8caff3479a8a76210b9116d16e0dc352ad50e0346e25cec5ebd29dce773a2a20`. The file stores the allocation, expected class and subtype counts, locked records, and input fingerprints. The verification command regenerates the allocation and checks exact file content, group separation and agreement with the local manifest. [Frozen configuration](../configs/experimental_development_v1.json)
+The protocol file has SHA-256 `8caff3479a8a76210b9116d16e0dc352ad50e0346e25cec5ebd29dce773a2a20`. The file stores the allocation, expected class and subtype counts, locked records, and input fingerprints. The verification command checks group separation and agreement with the local manifest. [Frozen configuration](../configs/experimental_development_v1.json)
 
 ## Preliminary allocation patient IDs and counts
 
@@ -99,8 +99,8 @@ Primary scores are the mean of fold balanced accuracies, reported separately for
 ## Reproducibility
 
 ```powershell
-.venv/Scripts/python.exe -B -m experimental.protocol
-.venv/Scripts/python.exe -B -u -m experimental.run frozen-replay --protocol configs/experimental_development_v1.json --fold 0 --seed 42 --epochs 5 --batch-size 1024 --lr 0.0003 --models ann snn snn_bins
+.venv/Scripts/python.exe -B -m src.cli reproduce --protocol
+.venv/Scripts/python.exe -B -m src.cli evaluate --fold 0 --seed 42 --models original_ann original_snn optimized_ann accuracy_snn efficiency_snn --output runs/replay-f0-s42
 ```
 
-Each run writes exact command, file hashes, fold assignments, normalization, training history, checkpoint, metrics and predictions under `runs/experimental`. [Experiment log](../context/EXPERIMENT_LOG.md)
+Original commands, file hashes, fold assignments, normalization, metrics and predictions are indexed in the archived runs and published study evidence. [Evidence guide](reproducibility.md)

@@ -1,0 +1,23 @@
+{
+  "0": {
+    "A_beats": 393,
+    "normal_beats": 18895,
+    "A_median": 0.9312320916905444,
+    "N_median": 1.0035335689045937,
+    "roc_auc_negative_ratio": 0.7429220137804541
+  },
+  "1": {
+    "A_beats": 371,
+    "normal_beats": 18614,
+    "A_median": 0.7021554539516656,
+    "N_median": 1.002034587995931,
+    "roc_auc_negative_ratio": 0.983687755528184
+  },
+  "2": {
+    "A_beats": 290,
+    "normal_beats": 19279,
+    "A_median": 0.8134362689872419,
+    "N_median": 1.0,
+    "roc_auc_negative_ratio": 0.826390694895822
+  }
+}

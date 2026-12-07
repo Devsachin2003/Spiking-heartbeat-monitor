@@ -1,7 +1,8 @@
-# Shared runtime and tests for all four roles.
+# Runtime and verification dependencies.
 torch>=2.2
 numpy>=1.26
 pandas>=2.0
+scipy>=1.11
 wfdb>=4.1
 snntorch==1.0.0
 matplotlib>=3.8
