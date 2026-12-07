@@ -59,9 +59,10 @@ The team protocol calls for seed 42, batch size 64, Adam with learning rate
 For the full training split, class counts are `[51961,15086]`. The final
 experiment must select checkpoints using validation balanced accuracy, stop
 after five epochs without improvement, and use at most 30 epochs. If required,
-the only second learning rate allowed by the guide is 0.0003. The present
-integration run uses the shared runner to check one training epoch; it does
-not perform validation-guided selection and is not the final experiment.
+the only second learning rate allowed by the guide is 0.0003. The default
+trial's declining validation scores prompted that second trial, and the
+strongest validation checkpoint across the two trials was selected before
+held-out evaluation.
 
 ## Activity and computational cost
 
@@ -83,19 +84,21 @@ for one normal and one abnormal training example. Activity histograms use a
 seeded subset of up to 512 training beats. These are diagnostics; they are not
 held-out classification results.
 
-## Results and limitations to complete after final evaluation
+## Results and limitations
 
-The integration evidence establishes interface compatibility, finite gradients,
-weight updates and checkpoint reload behavior. Add validation-selected settings,
-held-out classification metrics and representative SNN errors only after the
-shared evaluation protocol is complete. Do not infer classification quality
-from the smoke test or the training-only spike figures.
+The selected SNN used learning rate 0.0003 and epoch 1, with validation
+balanced accuracy of 78.80%. On 20,224 held-out beats it reached 45.56%
+balanced accuracy and 7.13% abnormal recall. The baseline reached 55.33%
+balanced accuracy and 30.07% abnormal recall on the same beats. The
+[final handoff](../results/role2/README.md) documents selection, operation
+counts and the concentration of errors by recording and annotation.
 
 The SNN has nearly the same parameter count as the planned baseline but uses a
 different architecture and input representation. Delta encoding discards
 subthreshold changes and absolute signal level; one event per sample also
-discards the magnitude of large jumps. The 256-step dense simulation may be
-slower than the baseline despite fewer hypothetical event-driven operations.
+discards the magnitude of large jumps. The 256-step SNN required about 250
+times the baseline's dense MAC count per beat. Event-driven synaptic additions
+are reported separately under their own execution assumptions.
 Patient and beat-type differences across the fixed splits further limit
 generalization claims. This is an educational classification experiment, with
 no evidence establishing clinical suitability.

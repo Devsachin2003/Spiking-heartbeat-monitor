@@ -88,15 +88,30 @@ sums 256 two-element score vectors and divides by 256 (510 nontrivial additions
 and 2 divisions per beat); report that work separately from the fixed stats.
 Counts are computational estimates, not measured energy or battery life.
 
-## Remaining integration
+## Final experiment
 
-Full training needs the full role 1 data and the completed role 4 runner:
-validation balanced accuracy, early stopping with patience 5, best checkpoint
-selection, and the agreed prediction CSV exports. The current shared `fit()`
-only trains and saves final weights, so the smoke script does not serve as the
-final experiment. Do not use the test split to choose settings.
+Use the full Role 1 data and the validation-enabled shared runner through
+`snn_final.py`. The default trial uses seed 42, batch size 64, and Adam with
+learning rate 0.001. The runner selects by validation balanced accuracy with
+patience five and a 30-epoch cap.
 
-Spike figures and the methods draft are provided with this contribution. After
-validation-guided training, add the selected configuration/checkpoint and SNN
-classification findings to the report. The full-data integration checkpoint is
-preliminary and must not be presented as the final model.
+```bash
+python -u snn_final.py train
+python snn_final.py select
+python snn_final.py export
+python scripts/compare_heartbeat_results.py
+```
+
+If validation behavior warrants the permitted second learning rate, run
+`python -u snn_final.py train --lr 0.0003` before selection and use
+`python snn_final.py select --include-lower-lr`. Selection uses validation
+scores and keeps the default-rate trial on ties.
+
+The default output root is `runs/snn_final/`. The `selected/` directory
+contains `best.pt`, the configuration, normalization, validation history,
+and the selection record. Its `evaluation/` subdirectory contains validation
+and test predictions, metrics, costs, and training spike plots for that
+checkpoint. The comparison command also exports paired errors by recording
+and annotation from the held-out manifest.
+
+The completed run is packaged in the [final SNN handoff](results/role2/README.md).
