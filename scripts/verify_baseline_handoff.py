@@ -1,8 +1,7 @@
 """Verify published baseline evidence without training or changing any result.
 
-Run after `python data.py --download --prepare`. Replays the frozen checkpoint
-on each saved split and compares every prediction; this is an integrity check,
-not another model selection or a new official test evaluation.
+Requires the prepared full dataset. Replays the frozen checkpoint and compares
+prediction identities, classes and probabilities with the saved handoff.
 """
 from __future__ import annotations
 
