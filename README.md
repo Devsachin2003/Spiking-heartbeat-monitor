@@ -32,4 +32,3 @@ The data preparation, checkpoint loading, five-model development replay, trainin
 
 - Moody and Mark, *MIT-BIH Arrhythmia Database*. Data and expert beat annotations supplied by PhysioNet. [Dataset and citation](https://physionet.org/content/mitdb/1.0.0/)
 - Eshraghian et al., *Training Spiking Neural Networks Using Lessons From Deep Learning*. [Paper](https://arxiv.org/abs/2109.12894)
-- The course team contributed the original MIT-BIH loader, ANN and SNN models, and shared training and evaluation workflow. OpenAI Codex assisted with experimental implementation, repository integration and verification.
