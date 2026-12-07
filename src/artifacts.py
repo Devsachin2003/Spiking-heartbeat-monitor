@@ -18,17 +18,6 @@ def frozen_config_digest(path):
     return hashlib.sha256(data.replace(b"\n", b"\r\n")).hexdigest()
 
 
-def matches_historical_hash(path, expected):
-    """Accept historical text saved with either Git checkout line-ending convention."""
-    if digest(path) == expected:
-        return True
-    if path.suffix not in {".py", ".json", ".csv", ".log", ".md"}:
-        return False
-    lf = path.read_bytes().replace(b"\r\n", b"\n")
-    crlf = lf.replace(b"\n", b"\r\n")
-    return any(hashlib.sha256(content).hexdigest() == expected for content in (lf, crlf))
-
-
 def save_json(path, value):
     Path(path).write_text(json.dumps(value, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 

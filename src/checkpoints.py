@@ -18,6 +18,8 @@ STUDY = ROOT / "results/study"
 FITS = ROOT / "results/models"
 PRINCIPAL = ("optimized_ann", "accuracy_snn", "efficiency_snn")
 CONTROLS = ("original_ann", "original_snn")
+REFERENCE_FOLD = 0
+REFERENCE_SEED = 42
 TEMPORAL_FIELDS = {"time_steps", "time_stride", "simulation_steps", "effective_snn_hz", "effective_beta"}
 ORIGINAL_ARCHITECTURES = {
     "ann": {"hidden": [34], "activation": "ReLU"},
@@ -106,6 +108,27 @@ def load_fold(name, fold, seed, device="cpu"):
     if (config["protocol"]["sha256"] != frozen_config_digest(PROTOCOL_PATH)
             or (config["fold"], config["seed"]) != (fold, seed)):
         raise ValueError("Fold checkpoint comes from a different development split.")
+    checkpoint = selected.get("checkpoint")
+    if checkpoint is None:
+        raise ValueError("This fold has no packaged weights. Train it and pass the run directory with --fits.")
     study = trial_settings(config)
-    model = _load(STUDY / selected["checkpoint"], selected, config, study, device)
+    model = _load(STUDY / checkpoint, selected, config, study, device)
     return model, {**config, "checkpoint_sha256": selected["checkpoint_sha256"]}, study
+
+
+def load_trained_fold(directory, name, fold, seed, device="cpu"):
+    """Load a named run made by the submitted trainer for this patient split."""
+    config = read_json(directory / "config.json")
+    metadata = read_json(directory / "summary.json")
+    protocol = read_json(PROTOCOL_PATH)
+    validation = protocol["validation_records"][fold]
+    development = {record for cell in protocol["validation_records"] for record in cell}
+    if (config["protocol"]["sha256"] != frozen_config_digest(PROTOCOL_PATH)
+            or config["model_name"] != name or (config["fold"], config["seed"]) != (fold, seed)
+            or config["selection"] != "fixed final epoch"
+            or config["validation_records"] != validation
+            or set(config["fit_records"]) != development - set(validation)):
+        raise ValueError(f"Training run does not match model {name}, fold {fold} and seed {seed}: {directory}")
+    study = trial_settings(config)
+    model = _load(directory / "best.pt", metadata, config, study, device)
+    return model, {**config, "checkpoint_sha256": metadata["checkpoint_sha256"]}, study

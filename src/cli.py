@@ -11,8 +11,8 @@ import torch
 
 from .artifacts import digest, frozen_config_digest, save_json
 from .checkpoints import (
-    CONTROLS, FITS, PRINCIPAL, ROOT, STUDY, load_fold, load_principal, read_json, recipe_settings,
-    trial_catalog, trial_settings,
+    CONTROLS, FITS, PRINCIPAL, REFERENCE_FOLD, REFERENCE_SEED, ROOT, STUDY, load_fold, load_principal,
+    load_trained_fold, read_json, recipe_settings, trial_catalog, trial_settings,
 )
 from .data.dataset import apply_rhythm_scaling, load_development, load_locked, load_rr, prepare_fold
 from .data.mitbih import download_mitdb, prepare_data
@@ -38,7 +38,7 @@ def prepare(args):
 
 def train_command(args):
     rows, windows = load_development(args.data_dir)
-    protocol = read_protocol(PROTOCOL_PATH, rows, args.data_dir)
+    protocol = read_protocol(PROTOCOL_PATH, rows, windows, args.data_dir)
     matched = protocol["training"]
     if args.trial:
         trial = trial_catalog()[args.trial]
@@ -85,16 +85,19 @@ def train_command(args):
 
 def evaluate_command(args):
     locked = args.approved_locked_evaluation
-    if locked and (args.fold is not None or args.limit is not None or set(args.models) != set(PRINCIPAL)):
+    if locked and (args.fold is not None or args.limit is not None or args.fits is not None
+                   or set(args.models) != set(PRINCIPAL)):
         raise ValueError("Locked evaluation uses all three full development fits without subset options.")
     if not locked and args.fold is None:
         raise ValueError("Choose a frozen development fold.")
+    if not locked and args.fits is None and (args.fold, args.seed) != (REFERENCE_FOLD, REFERENCE_SEED):
+        raise ValueError("Packaged weights cover fold 0, seed 42. Provide trained weights with --fits.")
     if locked:
         protocol = read_json(PROTOCOL_PATH)
         rows, windows = load_locked(args.data_dir, protocol)
     else:
         rows, windows = load_development(args.data_dir)
-        protocol = read_protocol(PROTOCOL_PATH, rows, args.data_dir)
+        protocol = read_protocol(PROTOCOL_PATH, rows, windows, args.data_dir)
         selection = np.flatnonzero(rows.record_id.isin(protocol["validation_records"][args.fold]))
         if args.limit:
             # Keep both labels in a bounded deterministic entry-point check.
@@ -106,8 +109,12 @@ def evaluate_command(args):
     labels = torch.as_tensor(rows.label.to_numpy(copy=True), device=args.device)
     indices = torch.arange(len(rows), device=args.device)
     for name in dict.fromkeys(args.models):
-        model, config, study = (load_principal(name, args.device) if locked
-                                else load_fold(name, args.fold, args.seed, args.device))
+        if locked:
+            model, config, study = load_principal(name, args.device)
+        elif args.fits is not None:
+            model, config, study = load_trained_fold(args.fits / name, name, args.fold, args.seed, args.device)
+        else:
+            model, config, study = load_fold(name, args.fold, args.seed, args.device)
         variant = config["variant"]
         norm = config["normalization"]
         x = torch.from_numpy(apply_normalization(windows, norm)).unsqueeze(1).to(args.device)
@@ -125,6 +132,7 @@ def evaluate_command(args):
         save_json(output / "metrics.json", {
             "cohort": "locked test" if locked else "development validation", "fold": args.fold,
             "seed": config["seed"], "smoke_limit_per_class": args.limit,
+            "checkpoint_smoke": config["smoke"],
             "checkpoint_sha256": config["checkpoint_sha256"],
             "protocol_sha256": frozen_config_digest(PROTOCOL_PATH),
             "parameters": config["parameter_count"], "normalization": norm,
@@ -134,11 +142,8 @@ def evaluate_command(args):
 
 
 def analyze(args):
-    if args.evaluation is None:
-        paths = {name: STUDY / f"predictions/{name}.csv.gz" for name in PRINCIPAL}
-    else:
-        paths = {name: args.evaluation / name / "predictions.csv" for name in PRINCIPAL}
-    aligned, summary = compare_predictions(paths, args.fold, args.seed)
+    paths = {name: args.evaluation / name / "predictions.csv" for name in args.models}
+    aligned, summary = compare_predictions(paths)
     args.output.mkdir(parents=True)
     aligned.to_csv(args.output / "paired_predictions.csv", index=False)
     save_json(args.output / "errors.json", summary)
@@ -147,10 +152,12 @@ def analyze(args):
 def profile(args):
     torch.set_num_threads(1)
     rows, windows = load_development(args.data_dir)
-    protocol = read_protocol(PROTOCOL_PATH, rows, args.data_dir)
-    reference = read_json(STUDY / "analyses/profiles.json")
+    protocol = read_protocol(PROTOCOL_PATH, rows, windows, args.data_dir)
+    reference = read_json(STUDY / "efficiency.json")
     indices = pd.Index(rows.beat_id).get_indexer(reference["beat_ids"])
-    if (indices < 0).any() or not rows.iloc[indices].record_id.isin(protocol["validation_records"][0]).all():
+    if (indices < 0).any() or not rows.iloc[indices].record_id.isin(
+        protocol["validation_records"][REFERENCE_FOLD]
+    ).all():
         raise ValueError("Profiling beats no longer match development fold 0.")
     windows = windows[indices]
     labels = rows.iloc[indices].label.to_numpy()
@@ -159,7 +166,7 @@ def profile(args):
         raise FileExistsError(args.output)
     results = {}
     for name in dict.fromkeys(args.models):
-        model, config, study = load_fold(name, 0, 42, "cuda")
+        model, config, study = load_fold(name, REFERENCE_FOLD, REFERENCE_SEED, "cuda")
         results[name] = profile_matched(model, config, study.model, windows, labels)
         del model
     with args.output.open("x", encoding="utf-8") as handle:
@@ -179,19 +186,19 @@ def waveform_command(args):
 
 def verify(args):
     result = {**verify_artifacts(), **verify_evidence()}
-    if args.reference:
-        devices = ["cpu", "cuda"] if torch.cuda.is_available() else ["cpu"]
-        result.update(verify_parity(args.data_dir, args.reference, devices))
-    elif args.protocol:
-        rows, _ = load_development(args.data_dir)
-        protocol = read_protocol(PROTOCOL_PATH, rows, args.data_dir)
-        if build_protocol(rows, args.data_dir) != protocol:
+    if args.protocol:
+        rows, windows = load_development(args.data_dir)
+        protocol = read_protocol(PROTOCOL_PATH, rows, windows, args.data_dir)
+        if build_protocol(rows, protocol["input_sha256"]) != protocol:
             raise ValueError("The model-blind allocation differs from the frozen partition.")
         result.update(development_beats=len(rows), development_records=int(rows.record_id.nunique()),
                       patient_leakage=False, regenerated_allocation=True,
                       validation_records=protocol["validation_records"])
+        devices = ["cpu", "cuda"] if torch.cuda.is_available() else ["cpu"]
+        result["parity"] = verify_parity(rows, windows, protocol, devices)
     print(json.dumps(result, indent=2))
     if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
         with args.output.open("x", encoding="utf-8") as handle:
             json.dump(result, handle, indent=2)
             handle.write("\n")
@@ -223,15 +230,15 @@ def main():
     evaluation.add_argument("--fold", type=int, choices=range(3))
     evaluation.add_argument("--seed", type=int, choices=(42, 43), default=42)
     evaluation.add_argument("--device", choices=("cuda", "cpu"), default="cuda" if torch.cuda.is_available() else "cpu")
+    evaluation.add_argument("--fits", type=Path, help="Parent directory containing named training runs.")
     evaluation.add_argument("--limit", type=int, metavar="BEATS_PER_CLASS")
     evaluation.add_argument("--approved-locked-evaluation", action="store_true")
     evaluation.add_argument("--output", type=Path, required=True)
     evaluation.set_defaults(action=evaluate_command)
 
     errors = commands.add_parser("errors", help="Compare matched prediction exports.")
-    errors.add_argument("--evaluation", type=Path)
-    errors.add_argument("--fold", type=int, choices=range(3), default=0)
-    errors.add_argument("--seed", type=int, choices=(42, 43), default=42)
+    errors.add_argument("--evaluation", type=Path, required=True)
+    errors.add_argument("--models", choices=NAMES, nargs="+", default=PRINCIPAL)
     errors.add_argument("--output", type=Path, required=True)
     errors.set_defaults(action=analyze)
 
@@ -252,7 +259,6 @@ def main():
     check = commands.add_parser("verify", aliases=["reproduce"], help="Verify packaged metrics and checkpoints.")
     check.add_argument("--data-dir", type=Path, default=DEFAULT_DATA)
     check.add_argument("--protocol", action="store_true")
-    check.add_argument("--reference", type=Path)
     check.add_argument("--output", type=Path)
     check.set_defaults(action=verify)
     args = parser.parse_args()

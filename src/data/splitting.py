@@ -1,5 +1,6 @@
 """Verify the model-blind patient allocation frozen for development."""
 
+import hashlib
 from itertools import chain
 import json
 from pathlib import Path
@@ -12,6 +13,7 @@ from .dataset import SUBTYPES
 from .mitbih import SAME_PATIENT_GROUPS, SPLITS
 
 PROTOCOL_PATH = Path(__file__).resolve().parents[2] / "configs/experimental_development_v1.json"
+DEVELOPMENT_WINDOWS_PATH = PROTOCOL_PATH.with_name("development_windows_sha256.json")
 SPLIT_SEED = 271828
 STARTS = 48
 COMMON = ("A", "F", "L", "N", "R", "V")
@@ -63,12 +65,20 @@ def check_folds(rows, folds):
     return fold_summary(rows, folds)
 
 
-def read_protocol(path, rows, data_dir):
+def read_protocol(path, rows, windows, data_dir):
     protocol = json.loads(path.read_text(encoding="utf-8"))
     data = Path(data_dir) / "processed/v1_full"
+    expected = protocol["input_sha256"]
     if (protocol["name"] != "patient-grouped-development-v1"
-            or protocol["input_sha256"] != {f: digest(data / f) for f in ("manifest.csv", "windows.npz")}):
+            or expected["manifest.csv"] != digest(data / "manifest.csv")):
         raise ValueError("Frozen development data do not match the protocol.")
+    if expected["windows.npz"] != digest(data / "windows.npz"):
+        # ZIP compression can vary with zlib. Verify only the development content.
+        canonical = windows.astype("<f4", copy=False).tobytes(order="C")
+        reference = json.loads(DEVELOPMENT_WINDOWS_PATH.read_text(encoding="utf-8"))
+        if (reference["manifest_sha256"] != expected["manifest.csv"]
+                or reference["windows_sha256"] != hashlib.sha256(canonical).hexdigest()):
+            raise ValueError("Frozen development windows differ from the verified inputs.")
     partitions = check_folds(rows, protocol["validation_records"])
     if any(partitions[key] != protocol[key] for key in ("locked_test_records", "folds")):
         raise ValueError("Frozen partition metadata do not match the manifest.")
@@ -127,7 +137,7 @@ def stratify(patient_beat_counts):
     return best, best_score
 
 
-def build_protocol(rows, data_dir):
+def build_protocol(rows, input_sha256):
     records = sorted(set(rows.record_id))
     groups = patient_groups()
     patients = sorted({groups.get(r, (r,)) for r in records})
@@ -143,11 +153,10 @@ def build_protocol(rows, data_dir):
     attainable = np.minimum(3, (matrix > 0).sum(axis=0))
     if not np.array_equal((coverage > 0).sum(axis=0), attainable):
         raise ValueError("The allocation did not attain possible subtype coverage.")
-    data = Path(data_dir) / "processed/v1_full"
     audited = check_folds(rows, folds)
     return {
         "name": "patient-grouped-development-v1",
-        "input_sha256": {f: digest(data / f) for f in ("manifest.csv", "windows.npz")},
+        "input_sha256": input_sha256,
         "subtype_order": SUBTYPES,
         "allocator": {"seed": SPLIT_SEED, "restarts": STARTS, "objective": objective,
                       "common_labels": list(COMMON),

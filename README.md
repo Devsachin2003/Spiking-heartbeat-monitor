@@ -22,7 +22,7 @@ Scores are averages across the six fold–seed cells. Final held-out evaluation 
 | Accuracy SNN | 9,154 | 256 | 2,163,200 | 393.37 ms |
 | Efficiency SNN | 7,114 | 192 | 1,247,680 | 318.27 ms |
 
-Dense MACs are analytical. Latencies are medians from the common development profile on an RTX 5060 Laptop GPU. The SNNs execute densely on this GPU, and electrical energy was not measured. Rare subtypes have limited independent patient support. Beat centering relies on reference annotations and assumes a separate beat detector for continuous ECG. See [the split audit](docs/experimental_evaluation_protocol.md) and [the efficiency study](docs/efficiency_optimization.md).
+Dense MACs are analytical. Latencies are medians from the common development profile on an RTX 5060 Laptop GPU. The SNNs execute densely on this GPU, and electrical energy was not measured. Rare subtypes have limited independent patient support. Beat centering relies on reference annotations and assumes a separate beat detector for continuous ECG. See [the split audit](docs/experimental_evaluation_protocol.md) and [the study methods](docs/methodology.md).
 
 ## Run the project
 
@@ -37,22 +37,22 @@ python -m src.cli reproduce --protocol
 python -m pytest -q
 ```
 
-`prepare` reuses existing files. Omit `--download` when `data/mitdb/` already contains the required records. The shared sample is available with `prepare --mode sample`. `reproduce` verifies the saved comparison and checkpoint hashes without training. Add `--protocol` to verify the full data and frozen allocation.
+`prepare` reuses existing files. Omit `--download` when `data/mitdb/` contains the MIT-BIH recordings. The shared sample is available with `prepare --mode sample`. `reproduce --protocol` checks the checkpoints, numerical comparison, frozen allocation, and principal-model logits on reference development inputs.
 
 ```bash
 python -m src.cli evaluate --fold 0 --seed 42 --output runs/eval-f0-s42
-python -m src.cli train --model efficiency_snn --fold 0 --seed 42 --output runs/train-f0-s42
-python -m src.cli errors --fold 0 --seed 42 --output runs/errors-f0-s42
+python -m src.cli train --model efficiency_snn --fold 0 --seed 42 --smoke --output runs/train-smoke
+python -m src.cli errors --evaluation runs/eval-f0-s42 --output runs/errors-f0-s42
 python -m src.cli profile --output runs/profile.json
 ```
 
-Repeat the fold commands for folds `0`–`2` and seeds `42`–`43`. Pass `original_ann` and `original_snn` to `evaluate --models` to include the controls. A `train` command without `--fold` refits a selected model on all development patients. The three frozen full-cohort checkpoints are already packaged. Use `python -m src.cli waveform --record 101 --sample 396 --output runs/101-396.csv` to export an original ECG window. Use a fresh output path for each run.
+The packaged fold-0, seed-42 checkpoints support exact replay, including the controls `original_ann` and `original_snn`. Train the other fold–seed cells with `train --model` and reuse those weights via `evaluate --fits`. Remove `--smoke` for a complete run. The commands in the [reproducibility guide](docs/reproducibility.md) cover independent replay and waveform export.
 
 ## Repository
 
 - `src/` contains the three principal model implementations and shared data, training, evaluation, efficiency and error-analysis modules.
 - `configs/` contains the frozen protocol and fitted recipes. `results/models/` contains the full-development fits and their hashes.
-- `results/study/` contains the development evidence, paired predictions and fold checkpoints. `docs/` describes methods and reproducibility. `results/role2/` and `results/role3/` preserve the historical results.
+- `results/study/` contains the numerical evidence and matched reference fold. `docs/` describes the methodology, patient split and reproducibility.
 
 See [the reproducibility and evidence guide](docs/reproducibility.md) for trial replay and data provenance.
 
@@ -60,4 +60,4 @@ See [the reproducibility and evidence guide](docs/reproducibility.md) for trial 
 
 - Moody and Mark, *MIT-BIH Arrhythmia Database*. Data and expert beat annotations supplied by PhysioNet. [Dataset and citation](https://physionet.org/content/mitdb/1.0.0/)
 - Eshraghian et al., *Training Spiking Neural Networks Using Lessons From Deep Learning*. [Paper](https://arxiv.org/abs/2109.12894)
-- The original course-team data, model and training contributions are preserved in the historical handoffs. OpenAI Codex assisted with experimental implementation, repository integration and verification.
+- The course team contributed the original MIT-BIH loader, ANN and SNN models, and shared training and evaluation workflow. OpenAI Codex assisted with experimental implementation, repository integration and verification.
