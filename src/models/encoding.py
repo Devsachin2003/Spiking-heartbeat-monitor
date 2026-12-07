@@ -3,16 +3,35 @@
 import torch
 from torch import nn
 
-from data import WINDOW
-from snn import delta_encode
+from ..data.mitbih import WINDOW
 
 from .options import DEFAULT, input_encoder
+
+
+def delta_encode(x: torch.Tensor) -> torch.Tensor:
+    """Encode [B,1,256] ECG windows as [B,256,2] rising/falling events.
+
+    Each window starts at its own first sample, with no event at t=0.
+    An event updates the reference to the current sample, even for a large
+    jump: at most one event is emitted at each time step.
+    """
+    if x.ndim != 3 or x.shape[1:] != (1, 256) or x.shape[0] == 0:
+        raise ValueError("Expected a nonempty ECG batch shaped [B,1,256].")
+    if x.dtype != torch.float32:
+        raise ValueError("Expected float32 ECG inputs.")
+    if not torch.isfinite(x).all():
+        raise ValueError("ECG inputs must be finite.")
+    return _threshold_events(x, .1, residual=False)
 
 
 def threshold_encode(x, threshold, *, residual=False):
     """Encode a signed excursion with at most one event per sample."""
     if not residual and threshold == .1 and x.shape[-1] == WINDOW:
         return delta_encode(x)
+    return _threshold_events(x, threshold, residual=residual)
+
+
+def _threshold_events(x, threshold, *, residual):
     with torch.no_grad():
         signal = x[:, 0]
         reference = signal[:, 0]

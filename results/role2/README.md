@@ -28,6 +28,7 @@ Physical energy use was unmeasured.
 - `artifact_sha256.json` records the packaged artifact hashes. CSV line endings
   were normalized and metric checkpoint paths were updated for this handoff.
 
-The [Role 2 instructions](../../README_ROLE2.md) show how to reproduce the trial,
-selection and evaluation. Join the test predictions to the Role 1 manifest by
-`beat_id` for further error analysis.
+The [reproducibility guide](../../docs/reproducibility.md) explains how to verify
+this package, recover the original trial workflow and replay the matched
+development baseline. The historical test predictions join to the official
+manifest by `beat_id`.

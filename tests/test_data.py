@@ -1,27 +1,13 @@
-"""
-tests/test_data.py - automatic checks for Role 1's data pipeline
-================================================================
+"""MIT-BIH data contracts and patient-group separation."""
 
-Run from the repo folder:
-    python -m pytest tests/test_data.py
-
-Each test below checks one promise that data.py makes to the rest of the team.
-If a test fails, the message tells you which promise was broken.
-
-The "full" test needs the downloaded MIT-BIH data. If it is not there yet, that
-test is skipped (not failed). The "sample" test always runs, because the small
-sample is stored in the repo.
-"""
-import sys
 from pathlib import Path
 
 import pytest
 import torch
 
-# Make "import data" work even when pytest is started from another folder.
+from src.data import mitbih as data
+
 REPO = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO))
-import data  # noqa: E402  (import after the path tweak above)
 
 # Is the full dataset available on this computer?
 HAS_FULL = (REPO / "data" / "mitdb" / "100.hea").exists() or \
@@ -42,7 +28,7 @@ def test_label_sets_do_not_overlap():
 def test_batch_matches_the_team_contract(mode):
     """Batches have exactly the format agreed on slide 2, and the IDs are consistent."""
     if mode == "full" and not HAS_FULL:
-        pytest.skip("full MIT-BIH not downloaded (run: python data.py --download --prepare)")
+        pytest.skip("full MIT-BIH not downloaded (run: python -m src.cli prepare --download)")
 
     cfg = {"mode": mode}
     train, val, test = data.get_loaders(cfg)

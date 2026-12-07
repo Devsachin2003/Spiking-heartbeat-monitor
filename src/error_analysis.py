@@ -3,8 +3,7 @@
 import numpy as np
 import pandas as pd
 
-from data import FS, POST_SAMPLES, PRE_SAMPLES, load_record
-
+from .data.mitbih import FS, POST_SAMPLES, PRE_SAMPLES, SPLITS, load_record
 from .data.splitting import patient_groups
 
 IDENTIFIERS = ["beat_id", "record_id", "sample_index", "symbol", "y_true"]
@@ -59,8 +58,6 @@ def compare_predictions(paths, fold=None, seed=None):
 
 def waveform(data_dir, record, sample, allow_locked=False):
     """Return the unfiltered MLII waveform around an annotated beat."""
-    from data import SPLITS
-
     allowed = set(SPLITS["train"] + SPLITS["val"])
     if allow_locked:
         allowed.update(SPLITS["test"])

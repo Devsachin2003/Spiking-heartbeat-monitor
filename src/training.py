@@ -1,21 +1,45 @@
 """Train the original models and fixed-budget development candidates."""
 
+import random
 from time import perf_counter
 
 import numpy as np
 import torch
 from torch import nn
 
-from baseline import count_trainable_parameters, seed_everything
-from train_eval import _save_checkpoint
-
-from .artifacts import save_json
+from .artifacts import save_checkpoint, save_json
 from .efficiency import profile_inference, report_activity
 from .evaluation import breakdown, evaluate, metrics, prediction_table, tensor_inputs
-from .models import build_model, describe_model, forward_logits
+from .models import build_model, count_trainable_parameters, describe_model, forward_logits
 from .models.options import uses_rhythm
 from .models.snn_common import DevelopmentSNN, spike_rate_penalty
 from .settings import StudySettings
+
+
+def seed_everything(
+    seed: int = 42, deterministic: bool = True
+) -> None:
+    """Seed Python, NumPy (if installed) and PyTorch random number generators.
+
+    Args:
+        seed: Seed applied to every generator.
+        deterministic: If true, disable cuDNN autotuning and request
+            deterministic cuDNN kernels. This improves run-to-run repeatability
+            on one machine but does not guarantee bitwise identity across
+            devices or PyTorch versions.
+    """
+    random.seed(seed)
+    try:
+        import numpy as np
+    except ImportError:
+        pass
+    else:
+        np.random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+    if deterministic:
+        torch.backends.cudnn.benchmark = False
+        torch.backends.cudnn.deterministic = True
 
 
 def train(output, args, variant, rows, x, labels, is_val, rhythm, metadata, study=StudySettings()):
@@ -114,7 +138,7 @@ def train(output, args, variant, rows, x, labels, is_val, rhythm, metadata, stud
             if ba is None:
                 raise ValueError("Validation requires both classes.")
             if ba > best:
-                _save_checkpoint(checkpoint, {"model_state": model.state_dict(), "epoch": epoch,
+                save_checkpoint(checkpoint, {"model_state": model.state_dict(), "epoch": epoch,
                                              "val_balanced_accuracy": ba})
                 best = ba
             row.update(balanced_accuracy=ba, abnormal_recall=result["abnormal_recall"])
@@ -124,7 +148,7 @@ def train(output, args, variant, rows, x, labels, is_val, rhythm, metadata, stud
         save_json(output / "history.json", history)
         print(f"{message} train={train_seconds:.1f}s total={row['epoch_seconds']:.1f}s", flush=True)
     if args.protocol:
-        _save_checkpoint(checkpoint, {"model_state": model.state_dict(), "epoch": args.epochs})
+        save_checkpoint(checkpoint, {"model_state": model.state_dict(), "epoch": args.epochs})
 
     if fit_only:
         return {"checkpoint": checkpoint.name, "epoch": args.epochs,

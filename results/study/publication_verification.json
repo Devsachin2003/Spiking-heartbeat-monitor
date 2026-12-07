@@ -92,5 +92,86 @@
   "exact_repack_files": 56,
   "tests_passed": 90,
   "prepared_from_raw_fingerprints_matched": true,
-  "dependency_check_passed": true
+  "dependency_check_passed": true,
+  "cleanup": {
+    "submission_tests_passed": 65,
+    "archived_workflow_tests_passed": 25,
+    "reproduced_frozen_data_and_folds": true,
+    "full_fold_0_predictions_and_metrics_exact": true,
+    "historical_checkpoint_sha256": {
+      "original_ann": "85c5e726bfff4fa7255330c13f6895db9c62fd674afc4df026653d980d22a8ae",
+      "original_snn": "29cb81729318bdce226c748fea039bd11d88f61a8d24f0e5aa6f4c0249b309e4"
+    },
+    "historical_model_parity": {
+      "role2": {
+        "cpu": {
+          "development_beats": 58,
+          "max_abs_logit_difference": 0.0,
+          "identical_analytical_counters": true
+        },
+        "cuda": {
+          "development_beats": 58,
+          "max_abs_logit_difference": 0.0,
+          "identical_analytical_counters": true
+        }
+      },
+      "role3": {
+        "cpu": {
+          "development_beats": 58,
+          "max_abs_logit_difference": 0.0,
+          "identical_analytical_counters": true
+        },
+        "cuda": {
+          "development_beats": 58,
+          "max_abs_logit_difference": 0.0,
+          "identical_analytical_counters": true
+        }
+      }
+    },
+    "principal_model_parity": {
+      "optimized_ann": {
+        "cpu": {
+          "beats": 58,
+          "max_abs_logit_difference": 0.0
+        },
+        "cuda": {
+          "beats": 58,
+          "max_abs_logit_difference": 0.0
+        }
+      },
+      "accuracy_snn": {
+        "cpu": {
+          "beats": 58,
+          "max_abs_logit_difference": 0.0
+        },
+        "cuda": {
+          "beats": 58,
+          "max_abs_logit_difference": 0.0
+        }
+      },
+      "efficiency_snn": {
+        "cpu": {
+          "beats": 58,
+          "max_abs_logit_difference": 0.0
+        },
+        "cuda": {
+          "beats": 58,
+          "max_abs_logit_difference": 0.0
+        }
+      }
+    },
+    "archive_paths_verified": 43,
+    "original_archive_exact_matches": 40,
+    "archive_supplement_sha256": "53507b2dadde5a28281ae1a5c4940725963ed924cb5c70ec7cceda7b9ffd060a",
+    "relocated_verification_sha256": {
+      "analyses/historical-verification/role2/config.json": "5fdbc9a6353c70d0c5c7eafb810047874a6131ea400d959371f7a3497299541c",
+      "analyses/historical-verification/role2/history.csv": "e3096bbbad5e1c2ed753238c4e92451b7b47fb75da2c37241395a1ab85ccf9e5",
+      "analyses/historical-verification/role2/integration.json": "a45992c60ee5b60c879db6fe3cbe2ac5a3ae5d2ecee008cf48fe99a9040188de",
+      "analyses/historical-verification/role2/spike_summary.json": "52efb10b6073dfa49f1cf437a43840c4754217ff42892acdf4189e958fd66e67",
+      "analyses/historical-verification/role2/training_spike_stats.csv": "ccdf4f320e3488323be342bccc31d3994b63240307ed69221c4833968c084e37",
+      "analyses/historical-verification/role3-data-audit.json": "0b317a36415b8468adf5ea25f655e6fea6d53dc03fc0f344a1c75eabbf78481b",
+      "analyses/historical-verification/role3-final-verification.json": "8da11811bde294313ca932e4f60ef3a8739fb3d483ef53e0b47730533464dbc0",
+      "analyses/historical-verification/role3-workflow.json": "468dbbed092c0a526c6004420349dbfa0832de05648a89b63d4a29fd1bce2a12"
+    }
+  }
 }

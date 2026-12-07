@@ -5,7 +5,8 @@ import io
 import pytest
 import torch
 
-from snn import SpikingHeartbeatClassifier, delta_encode
+from src.models.encoding import delta_encode
+from src.models.snn_common import SpikingHeartbeatClassifier
 
 
 def test_delta_reference_threshold_and_large_jumps():
@@ -103,7 +104,7 @@ def test_diagnostic_traces_match_aggregate_stats():
 
 
 def test_real_sample_gradients_and_repeated_optimizer_steps():
-    from data import get_loaders
+    from src.data.mitbih import get_loaders
 
     torch.manual_seed(42)
     model = SpikingHeartbeatClassifier()

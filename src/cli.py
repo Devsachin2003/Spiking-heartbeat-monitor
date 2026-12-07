@@ -9,14 +9,13 @@ import numpy as np
 import pandas as pd
 import torch
 
-from data import download_mitdb, prepare_data
-
 from .artifacts import digest, frozen_config_digest, save_json
 from .checkpoints import (
     CONTROLS, FITS, PRINCIPAL, ROOT, STUDY, load_fold, load_principal, read_json, recipe_settings,
     trial_catalog, trial_settings,
 )
 from .data.dataset import apply_rhythm_scaling, load_development, load_locked, load_rr, prepare_fold
+from .data.mitbih import download_mitdb, prepare_data
 from .data.preprocessing import apply_normalization
 from .data.splitting import PROTOCOL_PATH, build_protocol, read_protocol
 from .efficiency import profile_matched, report_activity

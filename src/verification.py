@@ -11,6 +11,25 @@ from .data.preprocessing import apply_normalization
 from .data.splitting import PROTOCOL_PATH, read_protocol
 from .evaluation import metrics, tensor_inputs
 from .models import forward_logits
+from .models.ann import BaselineMLP
+from .models.snn_common import SpikingHeartbeatClassifier
+
+
+def verify_historical_fits():
+    """Verify historical bundles and load their original network state keys."""
+    fits = {}
+    for name, bundle, model in (("original_ann", "role3", BaselineMLP),
+                                ("original_snn", "role2", SpikingHeartbeatClassifier)):
+        root = ROOT / "results" / bundle
+        artifacts = read_json(root / "artifact_sha256.json")
+        for relative, expected in artifacts.items():
+            if not matches_historical_hash(root / relative, expected):
+                raise ValueError(f"Historical {name} artifact changed: {relative}")
+        path = root / "best.pt"
+        payload = torch.load(path, map_location="cpu", weights_only=True)
+        model().load_state_dict(payload["model_state"], strict=True)
+        fits[name] = digest(path)
+    return fits
 
 
 def verify_artifacts():
@@ -28,6 +47,7 @@ def verify_artifacts():
     return {
         "historical_artifacts": len(historical),
         "historical_artifacts_exact": exact,
+        "historical_checkpoint_sha256": verify_historical_fits(),
         "principal_checkpoint_sha256": {name: manifest[name]["checkpoint_sha256"] for name in PRINCIPAL},
     }
 

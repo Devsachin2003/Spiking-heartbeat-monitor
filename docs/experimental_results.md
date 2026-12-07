@@ -74,7 +74,7 @@ The checkpoint audit reproduced 4,484 and 3,429 hidden spikes on a constant zero
 
 ## Coursework and compute
 
-The design maps the lecture distinction between timing and rate codes to four ordered 64-step mean-rate bins. The SNN otherwise retains the official beta 0.9, threshold 1, fast-sigmoid slope 25, delayed subtractive reset and two binary polarity channels. HW4's bias-free cells motivated the separate bias ablation. The HW4 hard reset, rectangular surrogate and spiking count readout differ from this model. Core ablations kept the original surrogate and reset fixed. [Lecture notes](../context/LECTURE_KNOWLEDGE.md) [HW4 implementation notes](../context/HW4_IMPLEMENTATION.md)
+The design maps the lecture distinction between timing and rate codes to four ordered 64-step mean-rate bins. The SNN otherwise retains the official beta 0.9, threshold 1, fast-sigmoid slope 25, delayed subtractive reset and two binary polarity channels. HW4's bias-free cells motivated the separate bias ablation. The HW4 hard reset, rectangular surrogate and spiking count readout differ from this model. Core ablations kept the original surrogate and reset fixed.
 
 The ordered readout adds 384 parameters, from 8,770 to 9,154. The accelerated reference applies its affine readout after averaging spikes, an algebraic equivalence checked against the official model on a CUDA batch. The runner's analytical forward counts are 2,162,816 dense MACs for the reference SNN and 2,163,200 for the ordered readout. Both use 49,152 hidden neuron steps per beat. The order-removed readout control was deferred when the protocol was revised. The observed improvement compares the complete readout variants. Operation counts describe mathematical work. Electrical energy was unmeasured.
 
@@ -85,8 +85,7 @@ The 18 frozen model-fold evaluations took 23.9 minutes in aggregate, including c
 ## Artifacts
 
 - [Frozen aggregate JSON](../results/study/analyses/summary.json) contains fold means and variability, pooled confusion matrices, subtype results and paired confidence intervals.
-- [Experiment log](../context/EXPERIMENT_LOG.md) records commands, seeds, results, run times and interrupted attempts. Each run stores exact record IDs, input and source fingerprints, training-only normalization, checkpoint, metrics and per-beat predictions.
-- The project tests and official artifact manifests were verified. Hash-pinned source comment edits are available as a separate patch. [Comment patch](../context/SUBMISSION_COMMENTS.patch)
+- The trial catalogue and original run archive preserve commands, seeds, run times, record IDs, input and source fingerprints, training-only normalization, checkpoints, metrics and per-beat predictions. [Provenance and replay](reproducibility.md)
 
 ## Pipeline optimization follow-up
 
@@ -222,7 +221,7 @@ The band-pass option uses a forward Butterworth 0.5 to 40 Hz SOS filter with a f
 
 The SNN hard-reset case uses snnTorch's delayed zero reset. HW4 uses a differentiable multiplicative reset. The rectangular backward approximant here has half-width 0.2 and height 0.2, with the same strict hard forward threshold. ANN temporal convolutions use two small kernels with average pooling. All architecture screens use three epochs. Input, training and combined comparisons use five epochs. Candidate selection occurred on the development folds. Full metrics and compute estimates accompany each run.
 
-[Experiment log](../context/EXPERIMENT_LOG.md) [Session handoff](../context/SESSION_HANDOFF.md)
+[Evidence and replay](reproducibility.md)
 
 ### Full-width filtered fallback
 

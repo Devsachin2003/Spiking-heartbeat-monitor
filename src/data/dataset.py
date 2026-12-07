@@ -6,8 +6,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-from data import ABNORMAL_SYMBOLS, FS, NORMAL_SYMBOLS, SPLITS, WINDOW, check_split
-
+from .mitbih import ABNORMAL_SYMBOLS, FS, NORMAL_SYMBOLS, SPLITS, WINDOW, check_split
 from .preprocessing import transform_windows
 
 SUBTYPES = sorted(NORMAL_SYMBOLS | ABNORMAL_SYMBOLS)

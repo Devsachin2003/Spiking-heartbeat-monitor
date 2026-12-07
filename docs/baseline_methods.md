@@ -5,7 +5,7 @@ single-lead window has shape 1 × 256. Flattening is followed by Linear(256,34),
 ReLU and Linear(34,2), with biases and raw output logits. The model has 8,808
 trainable parameters. No softmax is applied before cross-entropy.
 
-Role 1's `data.py` selects MLII by name at 360 Hz and extracts windows
+The MIT-BIH loader selects MLII by name at 360 Hz and extracts windows
 `signal[r-90:r+166]`. Literal N beats are normal; the eleven listed abnormal
 symbols are class 1. Other symbols and incomplete windows are excluded. Paced
 records 102/104/107/217 are omitted. Patient-disjoint train/validation/test splits
@@ -39,12 +39,13 @@ with the 8,770-parameter SNN does not equalize inductive bias or computation.
 
 ## Final evidence
 
-`verification/role3-workflow.json` records software and real-data smoke checks.
+The [workflow record](../results/study/analyses/historical-verification/role3-workflow.json)
+describes the original software and real-data smoke checks.
 The two final trials ran for 9 and 6 epochs. The lr=0.0003 trial selected epoch 1
 with validation balanced accuracy 80.79%, exceeding lr=0.001's 79.69% at epoch 4.
 The selected model achieved 55.33% test balanced accuracy and 30.07% abnormal
 recall. See `baseline_results.md` for full results and limitations,
-`results/role3/` for evidence, and `verification/role3-final-verification.json` for
-independent replay of every saved validation/test prediction. No post-test tuning
+`results/role3/` for evidence, and the [original replay record](../results/study/analyses/historical-verification/role3-final-verification.json)
+for independent replay of every saved validation/test prediction. No post-test tuning
 was performed. The [paired comparison](../results/role2/comparison/comparison.md)
 reports the final SNN and baseline metrics on the same held-out beats.

@@ -230,6 +230,11 @@ runs/
 *.pth
 .DS_Store
 
+# Local coursework instructions and experiment notes
+/AGENTS.md
+/START_CODEX.md
+/context/
+
 # Finalized small checkpoints are part of the reproducible model handoffs.
 !results/role2/best.pt
 !results/role3/best.pt

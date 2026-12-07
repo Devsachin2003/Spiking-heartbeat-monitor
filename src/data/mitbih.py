@@ -1,50 +1,15 @@
-"""
-data.py - Role 1: turning the MIT-BIH heart recordings into training data
-=========================================================================
+"""MIT-BIH fixed-v1 ECG window extraction and PyTorch loading.
 
-What this file does, in plain words
------------------------------------
-The MIT-BIH Arrhythmia Database contains 48 half-hour ECG (heart) recordings.
-Cardiologists marked every heartbeat in them with a letter: "N" for a normal
-beat, "V" for a ventricular beat, "A" for an early atrial beat, and so on.
+The pipeline extracts 256-sample MLII windows at 360 Hz, assigns binary labels
+and partitions records by patient. Normalization uses the training windows'
+global population mean and standard deviation. Loaders yield float32 windows
+[B, 1, 256], int64 labels [B] and record and sample identifiers.
 
-Our models cannot read a 30-minute recording directly. They need many small,
-equally sized examples. So this file:
-
-  1. downloads the recordings (once),
-  2. cuts a short window of 256 samples (about 0.71 seconds) around every
-     marked heartbeat,
-  3. gives each window a label: 0 = normal, 1 = abnormal,
-  4. puts each recording into the train, validation or test group
-     (by patient, so no person appears in two groups),
-  5. rescales the numbers so they are centred on 0 with a spread of 1,
-  6. hands the windows to PyTorch in batches of 64.
-
-Everything follows the team implementation guide ("fixed v1" protocol):
-slide 2 (the batch format), slide 3 (the data rules) and slide 15 (the split).
-
-How teammates use it
---------------------
-    from data import get_loaders, get_class_counts
-
-    train_loader, val_loader, test_loader = get_loaders({"mode": "full"})
-    class_counts = get_class_counts({"mode": "full"})      # [normal, abnormal]
-
-    for batch in train_loader:
-        batch["x"]   # float32 tensor [64, 1, 256]: the ECG windows
-        batch["y"]   # int64 tensor  [64]: 0 = normal, 1 = abnormal
-        ...
-
-How to run it from a terminal
------------------------------
-    python data.py --download --prepare   # first time: download + build
-    python data.py --check                # print a summary and one batch
-    python data.py --mode sample --check  # same, using the small shared sample
+Protocol references: team implementation guide slides 2, 3 and 15.
 """
 
 from __future__ import annotations
 
-import argparse
 import csv
 import json
 from collections import Counter
@@ -54,35 +19,24 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader, Dataset
 
-# Bump this if the rules below ever change, so old and new results are never mixed.
+# Protocol version namespaces processed datasets.
 PROTOCOL_VERSION = "v1"
 
 
-# ===========================================================================
-# 1. The fixed rules from the team guide
-# ===========================================================================
-
-# --- Which recordings go where (slide 15) -----------------------------------
-# The split is by PATIENT: a model is always tested on people it never saw
-# while learning. Validation is used to pick the best model settings; test is
-# only used once, at the very end.
+# Fixed patient partition for fitting, validation selection and final evaluation.
 TRAIN_RECORDS = [101, 106, 108, 111, 112, 114, 115, 116, 119, 122, 123, 124, 200, 203,
                  205, 208, 209, 212, 213, 214, 215, 220, 221, 222, 228, 230, 233, 234]
 VAL_RECORDS = [105, 109, 118, 207, 223, 231]
 TEST_RECORDS = [100, 103, 113, 117, 121, 201, 202, 210, 219, 232]
 
-# These four recordings come from patients with pacemakers. Paced beats look
-# very different, so v1 leaves them out entirely.
+# Fixed v1 excludes these pacemaker records.
 EXCLUDED_RECORDS = [102, 104, 107, 217]
 
 SPLITS = {"train": TRAIN_RECORDS, "val": VAL_RECORDS, "test": TEST_RECORDS}
 
-# Records 201 and 202 were recorded from the same person. They must stay in the
-# same group, otherwise the model could be tested on someone it already knows.
+# Records 201 and 202 belong to one patient.
 SAME_PATIENT_GROUPS = [(201, 202)]
 
-# --- How beats are labelled (slide 3) ---------------------------------------
-# Each heartbeat in MIT-BIH carries a one-letter code from the cardiologists.
 #   N            -> 0, normal beat
 #   L, R         -> 1, left / right bundle branch block beats
 #   A, a, J, S   -> 1, beats starting above the ventricles (atrial / junctional)
@@ -94,48 +48,38 @@ SAME_PATIENT_GROUPS = [(201, 202)]
 # (noise). The skipped codes are counted in exclusions.json.
 NORMAL_SYMBOLS = {"N"}
 ABNORMAL_SYMBOLS = {"L", "R", "A", "a", "J", "S", "V", "F", "e", "j", "E"}
-LABEL_NAMES = {0: "normal", 1: "abnormal"}
 
-# --- How each window is cut (slide 3) ---------------------------------------
-# For a beat marked at sample r we take signal[r - 90 : r + 166]:
-# 90 samples (0.25 s) before the peak and 166 samples (0.46 s) after it,
-# 256 samples in total. That covers the P wave, the QRS spike and the T wave.
+# The window signal[r - 90:r + 166] contains 256 samples around annotated beat r.
 PRE_SAMPLES = 90
 POST_SAMPLES = 166
-WINDOW = PRE_SAMPLES + POST_SAMPLES      # 256
-FS = 360                                # MIT-BIH is recorded at 360 samples per second
-LEAD = "MLII"                           # we use one ECG lead, the "modified limb lead II"
+WINDOW = PRE_SAMPLES + POST_SAMPLES
+FS = 360
+LEAD = "MLII"  # Modified limb lead II
 
-# --- The small shared sample (slide 5 notes) --------------------------------
-# A tiny, balanced set so teammates can test their code before downloading
-# anything: up to 128 normal + 128 abnormal beats, taken from two TRAINING
-# records only (so it can never leak validation or test patients).
+# The committed smoke sample uses only training records, with up to 128 beats per class.
 SAMPLE_RECORDS = [101, 106]
 SAMPLE_PER_LABEL = 128
 
-# Settings anyone can override by passing a dict to get_loaders(config).
 DEFAULT_CONFIG = {
     "data_dir": "data",     # raw files -> data/mitdb, built files -> data/processed
     "mode": "full",         # "full" = all 44 recordings, "sample" = the small sample
     "batch_size": 64,
-    "seed": 42,             # makes the training shuffle repeatable
-    "num_workers": 0,       # 0 = load in the main process (simplest, reproducible)
+    "seed": 42,
+    "num_workers": 0,
 }
 
 
 def _cfg(config: dict | None) -> dict:
-    """Fill in any missing settings with the defaults and tidy up the data path."""
+    """Merge loader defaults and resolve the dataset path."""
     merged = dict(DEFAULT_CONFIG)
     merged.update(config or {})
     if merged["mode"] not in ("full", "sample"):
         raise ValueError('config["mode"] must be "full" or "sample".')
 
-    # A relative data_dir is read relative to this file (the repo folder), not
-    # to wherever the caller happens to be. That way a notebook inside
-    # notebooks/ or a script run from another folder still finds the data.
+    # Relative dataset paths are rooted at the repository.
     data_dir = Path(merged["data_dir"]).expanduser()
     if not data_dir.is_absolute():
-        data_dir = Path(__file__).resolve().parent / data_dir
+        data_dir = Path(__file__).resolve().parents[2] / data_dir
     merged["data_dir"] = str(data_dir)
     return merged
 
@@ -146,13 +90,9 @@ def _raw_dir(cfg: dict) -> Path:
 
 
 def _out_dir(cfg: dict) -> Path:
-    """Folder holding our built files, e.g. data/processed/v1_full."""
+    """Processed directory for the selected mode and protocol."""
     return Path(cfg["data_dir"]) / "processed" / f"{PROTOCOL_VERSION}_{cfg['mode']}"
 
-
-# ===========================================================================
-# 2. Downloading and reading one recording
-# ===========================================================================
 
 def download_mitdb(data_dir: str | Path = "data") -> Path:
     """Download MIT-BIH v1.0.0 from PhysioNet (about 100 MB), skipping files we already have.
@@ -160,7 +100,7 @@ def download_mitdb(data_dir: str | Path = "data") -> Path:
     Each recording comes as three files: .hea (header: leads, sampling rate),
     .dat (the signal itself) and .atr (the cardiologists' beat annotations).
     """
-    import wfdb  # imported here so the rest of the file works even without wfdb
+    import wfdb  # Processed datasets do not require WFDB.
 
     raw = Path(data_dir) / "mitdb"
     needed = sorted(TRAIN_RECORDS + VAL_RECORDS + TEST_RECORDS)
@@ -185,8 +125,7 @@ def load_record(record_id: int, raw_dir: str | Path):
     path = str(Path(raw_dir) / str(record_id))
     rec = wfdb.rdrecord(path)
 
-    # Choose the lead by NAME, never by position: most records store MLII
-    # first, but record 114 stores it second.
+    # Record 114 stores MLII in its second channel.
     if LEAD not in rec.sig_name:
         raise ValueError(f"Record {record_id} has no {LEAD} lead: {rec.sig_name}")
     if rec.fs != FS:
@@ -211,7 +150,6 @@ def extract_record(record_id: int, raw_dir: str | Path):
     skipped_symbols, skipped_boundary = Counter(), Counter()
 
     for r, sym in zip(samples, symbols):
-        # 1) Decide the label, or skip annotations that are not N / abnormal beats.
         if sym in NORMAL_SYMBOLS:
             label = 0
         elif sym in ABNORMAL_SYMBOLS:
@@ -220,15 +158,12 @@ def extract_record(record_id: int, raw_dir: str | Path):
             skipped_symbols[sym] += 1
             continue
 
-        # 2) Skip beats too close to the start or end for a full window.
         start, end = int(r) - PRE_SAMPLES, int(r) + POST_SAMPLES
         if start < 0 or end > len(signal):
             skipped_boundary[sym] += 1
             continue
 
-        # 3) Keep the window and remember exactly where it came from.
-        #    beat_id ("214:259125") lets anyone trace a prediction back to the
-        #    original recording, which the error analysis relies on.
+        # The beat ID links predictions to their annotated R sample.
         windows.append(signal[start:end])
         rows.append({
             "beat_id": f"{record_id}:{int(r)}",
@@ -242,10 +177,6 @@ def extract_record(record_id: int, raw_dir: str | Path):
     log = {"skipped_symbols": dict(skipped_symbols), "skipped_boundary": dict(skipped_boundary)}
     return arr, rows, log
 
-
-# ===========================================================================
-# 3. Building the processed dataset (runs once, then the files are reused)
-# ===========================================================================
 
 def check_split() -> None:
     """Stop with a clear error if the split ever leaks a recording or a patient."""
@@ -292,7 +223,6 @@ def prepare_data(config: dict | None = None, force: bool = False) -> Path:
     rng = np.random.default_rng(cfg["seed"])   # only used to pick the sample beats
 
     for split, recs in plan.items():
-        # Cut windows from every recording in this split.
         parts = []
         for rid in recs:
             w, rows, log = extract_record(rid, raw)
@@ -303,8 +233,7 @@ def prepare_data(config: dict | None = None, force: bool = False) -> Path:
         windows = np.concatenate([p[0] for p in parts])
         rows = [row for p in parts for row in p[1]]
 
-        # Sample mode: keep at most 128 beats of each label, chosen at random
-        # (with a fixed seed, so everyone gets the same 256 beats).
+        # Sample each class without replacement, retaining original row order.
         if cfg["mode"] == "sample":
             labels = np.array([row["label"] for row in rows])
             keep = []
@@ -321,14 +250,10 @@ def prepare_data(config: dict | None = None, force: bool = False) -> Path:
         manifest.extend(rows)
 
     # --- Normalization ---------------------------------------------------------
-    # One mean and one standard deviation for the whole dataset, measured on the
-    # TRAINING windows only (every sample of every training window together).
-    # Validation and test are rescaled with these same two numbers, so the
-    # model never "sees" anything about the held-out patients in advance.
-    # ddof=0 means the plain population standard deviation (divide by N).
+    # Fit one population normalizer across all samples in the training windows.
     train = all_windows["train"].astype(np.float64)
     mean = float(train.mean())
-    std = float(max(train.std(ddof=0), 1e-8))   # the floor only guards against division by 0
+    std = float(max(train.std(ddof=0), 1e-8))   # Guard constant input.
 
     # --- Class counts per split ------------------------------------------------
     counts = {}
@@ -348,8 +273,7 @@ def prepare_data(config: dict | None = None, force: bool = False) -> Path:
         writer.writeheader()
         writer.writerows(manifest)
 
-    # fit_split and ddof are stated explicitly because Role 3's data audit
-    # (baseline_train.py) checks them before training.
+    # Record which split supplied the normalization statistics.
     (out / "normalization.json").write_text(json.dumps({
         "mean": mean,
         "std": std,
@@ -382,26 +306,20 @@ def prepare_data(config: dict | None = None, force: bool = False) -> Path:
     return out
 
 
-# ===========================================================================
-# 4. Handing the data to PyTorch
-# ===========================================================================
-
 class ECGBeatDataset(Dataset):
-    """A list of heartbeats that PyTorch can index and batch.
+    """Labeled ECG windows normalized with the supplied training statistics.
 
-    Item i is a dict in the format agreed on slide 2:
+    Per-beat fields:
       x            float32 tensor [1, 256]  rescaled ECG window
       y            int64 tensor   []        0 = normal, 1 = abnormal
       beat_id      str                      e.g. "214:259125"
       record_id    str                      e.g. "214"
       sample_index int64 tensor   []        position of the beat in the recording
 
-    PyTorch's DataLoader stacks 64 items into a batch, so models receive
-    x as [64, 1, 256] and y as [64]. The "1" is the single ECG lead (channel).
+    Batches have x shaped [B, 1, 256] and y shaped [B].
     """
 
     def __init__(self, windows: np.ndarray, rows: list[dict], mean: float, std: float):
-        # Rescale once here, so every batch is ready to use straight away.
         self.x = torch.from_numpy(((windows - mean) / std).astype(np.float32)).unsqueeze(1)
         self.y = torch.tensor([int(r["label"]) for r in rows], dtype=torch.int64)
         self.sample_index = torch.tensor([int(r["sample_index"]) for r in rows], dtype=torch.int64)
@@ -461,61 +379,7 @@ def get_loaders(config: dict | None = None):
 
 
 def get_class_counts(config: dict | None = None) -> list[int]:
-    """Training-split counts as [normal_count, abnormal_count].
-
-    Role 4's fit() uses these to weight the loss, so the rarer abnormal beats
-    count as much in total as the normal ones.
-    """
+    """Return [normal_count, abnormal_count] from the training split."""
     cfg = _cfg(config)
     out = prepare_data(cfg)
     return json.loads((out / "class_counts.json").read_text())["train"]
-
-
-def summary(config: dict | None = None) -> str:
-    """A short text table of beats per split, for quick sanity checks."""
-    cfg = _cfg(config)
-    out = prepare_data(cfg)
-    counts = json.loads((out / "class_counts.json").read_text())
-    norm = json.loads((out / "normalization.json").read_text())
-    lines = [f"MIT-BIH {PROTOCOL_VERSION} ({cfg['mode']} mode) -> {out}",
-             f"{'split':<6} {'normal':>8} {'abnormal':>9} {'total':>8} {'% abnormal':>11}"]
-    for split in ("train", "val", "test"):
-        if split in counts:
-            n, a = counts[split]
-            lines.append(f"{split:<6} {n:>8} {a:>9} {n + a:>8} {100 * a / (n + a):>10.1f}%")
-    lines.append(f"normalization: mean={norm['mean']:.6f} mV, std={norm['std']:.6f} mV")
-    return "\n".join(lines)
-
-
-# ===========================================================================
-# 5. Command line
-# ===========================================================================
-
-def _main() -> None:
-    parser = argparse.ArgumentParser(description="Role 1 data pipeline (MIT-BIH, v1).")
-    parser.add_argument("--data-dir", default="data")
-    parser.add_argument("--mode", default="full", choices=["full", "sample"])
-    parser.add_argument("--download", action="store_true", help="download MIT-BIH from PhysioNet")
-    parser.add_argument("--prepare", action="store_true", help="(re)build the processed files")
-    parser.add_argument("--check", action="store_true", help="print a summary and one batch")
-    args = parser.parse_args()
-    cfg = _cfg({"data_dir": args.data_dir, "mode": args.mode})
-
-    if args.download:
-        print("MIT-BIH saved in", download_mitdb(cfg["data_dir"]))
-    if args.prepare:
-        prepare_data(cfg, force=True)
-    if args.prepare or args.check:
-        print(summary(cfg))
-    if args.check:
-        train, _, _ = get_loaders(cfg)
-        batch = next(iter(train))
-        print("x:", tuple(batch["x"].shape), batch["x"].dtype,
-              "| y:", tuple(batch["y"].shape), batch["y"].dtype,
-              "| sample_index:", tuple(batch["sample_index"].shape))
-        print("first beat_ids:", batch["beat_id"][:3], "| record_ids:", batch["record_id"][:3])
-        print("class_counts for fit():", get_class_counts(cfg))
-
-
-if __name__ == "__main__":
-    _main()

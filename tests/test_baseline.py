@@ -10,12 +10,9 @@ import pytest
 import torch
 from torch import nn
 
-from baseline import (
-    BaselineMLP,
-    cost_per_heartbeat,
-    count_trainable_parameters,
-    seed_everything,
-)
+from src.models import count_trainable_parameters
+from src.models.ann import BaselineMLP, cost_per_heartbeat
+from src.training import seed_everything
 
 # Expected values are written out independently of the module constants.
 EXPECTED_STATS = {

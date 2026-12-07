@@ -7,11 +7,9 @@ from pathlib import Path
 
 import torch
 
-from baseline import count_trainable_parameters
-
 from .artifacts import digest, frozen_config_digest
 from .data.splitting import PROTOCOL_PATH
-from .models import ModelOptions, build_model, describe_model
+from .models import ModelOptions, build_model, count_trainable_parameters, describe_model
 from .models.options import DEFAULT
 from .settings import StudySettings, settings_from_mapping
 

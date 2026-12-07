@@ -7,10 +7,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from data import SAME_PATIENT_GROUPS, SPLITS
-
-from .dataset import SUBTYPES
 from ..artifacts import digest
+from .dataset import SUBTYPES
+from .mitbih import SAME_PATIENT_GROUPS, SPLITS
 
 PROTOCOL_PATH = Path(__file__).resolve().parents[2] / "configs/experimental_development_v1.json"
 SPLIT_SEED = 271828

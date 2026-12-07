@@ -89,9 +89,10 @@ prior independent local experiments.
 
 The [portable handoff](../results/role3/README.md) contains the selected checkpoint,
 normalization, source/data hashes, histories, original logs, validation/test
-predictions and metrics, selection evidence and figures. After preparing full
-data, run `python scripts/verify_baseline_handoff.py` to replay every prediction
-and recompute the saved metrics and operation counts.
+predictions and metrics, selection evidence and figures. The current
+`python -m src.cli reproduce` command verifies the portable package and
+checkpoint. The saved report describes the historical prediction replay.
+[Original replay record](../results/study/analyses/historical-verification/role3-final-verification.json)
 
 ## Comparison with the final SNN
 

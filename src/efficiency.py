@@ -5,12 +5,11 @@ from time import perf_counter
 import numpy as np
 import torch
 
-from baseline import STATS_PER_BEAT
-from data import WINDOW
-
+from .data.mitbih import WINDOW
 from .data.preprocessing import apply_normalization
 from .evaluation import evaluate
 from .models import forward_logits
+from .models.ann import STATS_PER_BEAT
 from .models.encoding import encode, encoding_name, simulation_steps, time_grid
 from .models.options import DEFAULT, input_encoder, uses_rhythm
 

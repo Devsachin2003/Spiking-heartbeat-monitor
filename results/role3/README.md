@@ -22,18 +22,14 @@ normalization. Use `artifact_sha256.json` to check the portable copies.
 
 ```bash
 python -m pip install -r requirements.txt
-python data.py --download --prepare --check
-python scripts/verify_baseline_handoff.py
+python -m src.cli reproduce
 ```
 
-The verifier compares every saved validation/test prediction, ID and label with
-this checkpoint, recomputes metrics and costs, and never trains or writes over
-results. It was verified on the recorded CPU environment. Different platforms
-may differ numerically; the prediction comparison uses explicit tolerances.
-The package hash test can run without downloading ECG data:
-`python -m pytest -q tests/test_baseline_handoff.py`.
+The command checks the artifact hashes and strictly reloads the historical
+checkpoint. The archived original verifier replayed the saved validation and
+test predictions, metrics and costs. [Original replay record](../study/analyses/historical-verification/role3-final-verification.json)
 
-To load manually: instantiate `baseline.BaselineMLP()`, load
+To load the historical model, instantiate `src.models.ann.BaselineMLP()`, load
 `torch.load("results/role3/best.pt", map_location="cpu", weights_only=True)["model_state"]`,
 call `eval()`, and provide normalized float32 `[B,1,256]` windows from Role 1's loader.
 For raw windows use `(x - mean) / std` from `normalization.json` exactly once.

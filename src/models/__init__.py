@@ -2,10 +2,11 @@
 
 from dataclasses import asdict
 
-from baseline import BaselineMLP
-from data import FS, WINDOW
+from torch import nn
 
-from .ann import OptimizedANN, StudyANN
+from ..data.mitbih import FS, WINDOW
+
+from .ann import BaselineMLP, OptimizedANN, StudyANN
 from .encoding import encoding_name
 from .options import DEFAULT, ModelOptions, VARIANTS, uses_rhythm
 from .snn_accuracy import AccuracySNN
@@ -13,7 +14,12 @@ from .snn_common import DevelopmentSNN
 from .snn_efficiency import EfficiencySNN
 
 __all__ = ["AccuracySNN", "EfficiencySNN", "OptimizedANN", "ModelOptions", "VARIANTS",
-           "build_model", "describe_model", "forward_logits"]
+           "build_model", "count_trainable_parameters", "describe_model", "forward_logits"]
+
+
+def count_trainable_parameters(model: nn.Module) -> int:
+    """Return the number of scalar parameters with ``requires_grad=True``."""
+    return sum(p.numel() for p in model.parameters() if p.requires_grad)
 
 
 def build_model(variant, options=DEFAULT):

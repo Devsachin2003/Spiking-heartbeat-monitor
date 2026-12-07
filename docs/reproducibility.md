@@ -16,6 +16,7 @@ The primary comparison uses the three frozen validation folds and seeds 42 and 4
 | `results/study/analyses/` | Frozen control summaries, intervals, rhythm/subtype diagnostics, measured GPU profiles and protected artifact fingerprints |
 | `results/study/source-index.json` | Original archive paths for copied analyses and figures |
 | `results/study/publication_verification.json` | Checkpoint hashes, CPU/CUDA output parity, split regeneration, full-fold replay and archive verification |
+| `results/study/analyses/historical-verification/` | Original data audit, checkpoint replay record and integration diagnostics, preserved from the original verification bundle |
 
 The prediction tables store the originating run, seed, fold, beat ID, MIT-BIH record, original sample index, annotation subtype, binary target, binary prediction and abnormal-class probability. A beat may occur for both seeds. Align using seed, fold and beat ID. `errors` verifies all identifiers and labels before counting disagreements, false positives and false negatives by patient, record and subtype. `waveform` retrieves the unaltered MLII segment from the original recording.
 
@@ -31,9 +32,11 @@ python -m src.cli evaluate --fold 0 --seed 42 --models original_ann original_snn
 python -m src.cli errors --evaluation runs/compare-f0 --output runs/errors-f0
 ```
 
-The named `--trial` is a cell key in `trials.json.gz`. Frozen entries can be replayed by passing their recorded seed and fold. Preliminary screening entries retain their provenance in the catalogue and the original archival runner. For source and artifact recovery, use the experimental branch and the verified workspace archive listed in [the handoff](../context/SESSION_HANDOFF.md). To regenerate the numerical package from extracted originals, use `python -m scripts.consolidate_study <archive-extraction>/runs/experimental --results runs/repack` with a fresh output path.
+The named `--trial` is a cell key in `trials.json.gz`. Frozen entries can be replayed by passing their recorded seed and fold. Preliminary screening entries retain their provenance in the catalogue and the original archival runner. To regenerate the numerical package from extracted originals, use `python -m scripts.consolidate_study <archive-extraction>/runs/experimental --results runs/repack` with a fresh output path.
 
-The original data preparation uses `data.py`. Development loading validates the dataset fingerprints and reads the official training and validation arrays. Waveform retrieval uses the same lead, timing and record reader. Original baselines and handoff checks retain their historical modules and artifact locations for compatibility. Use `src.cli` for the submitted project.
+Data preparation, development loading and waveform retrieval use the shared MIT-BIH implementation under `src/data/`. The development loader validates the dataset fingerprints and reads the official training and validation arrays. The original ANN and SNN are available under `src/models/`. The historical SNN uses the original per-step affine sum to preserve the saved baseline's floating-point order. Its delta encoder and LIF initialization are shared with the development SNN.
+
+The original official training and verification workflow is preserved on `experiment/improve-heartbeat-models` at `dcd3d21`. The local archive `runs/phase9-preservation/phase8-workspace.zip` preserves the source, logs, intermediate weights and per-run evidence. `phase9-cleanup-supplement.zip` beside it preserves the three files updated during integration. Source SHA-256 values in the historical bundles refer to their original files. The current `reproduce` command verifies the historical packages and strictly loads both historical checkpoints without scoring beats from the locked test.
 
 The Phase 9 checks ran on Python 3.12.10, Windows 11, PyTorch 2.11.0+cu128, snnTorch 1.0.0, NumPy 2.5.5, pandas 3.1.1, SciPy 1.18.1 and WFDB 4.3.1.
 The full data prepared from local MIT-BIH files in a fresh directory matched both frozen fingerprints exactly.

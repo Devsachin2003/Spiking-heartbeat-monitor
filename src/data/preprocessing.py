@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from data import FS, PRE_SAMPLES
+from .mitbih import FS, PRE_SAMPLES
 
 
 def causal_bandpass(windows, upper_hz=40.):
@@ -45,4 +45,3 @@ def transform_windows(windows, train_mask, preprocessing):
         "fit_split": "fold train", "preprocessing": preprocessing, "method": method,
         "ecg_mean_mv": center, "ecg_std_mv": scale, "ddof": 0,
     }
-

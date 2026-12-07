@@ -7,10 +7,9 @@ import torch
 from src.data.preprocessing import causal_bandpass
 from src.efficiency import compute_cost
 from src.models import ModelOptions, build_model
-from src.models.encoding import encode, temporal_average
+from src.models.encoding import delta_encode, encode, temporal_average, time_grid
 from src.models.snn_common import spike_rate_penalty
 from src.settings import read_settings
-from snn import delta_encode
 
 
 @pytest.mark.parametrize("stride", [2, 4])
@@ -82,8 +81,6 @@ def test_invalid_efficiency_options(tmp_path, model, settings):
 
 
 def test_intermediate_grid_samples_original_window():
-    from experimental.models import time_grid
-
     options = ModelOptions(time_steps=192, width=(112, 56))
     x = torch.arange(256, dtype=torch.float32).reshape(1, 1, 256)
     reduced = time_grid(x, options)
@@ -94,4 +91,3 @@ def test_intermediate_grid_samples_original_window():
     assert model.lif1.beta.item() == pytest.approx(.9 ** (4 / 3))
     assert events.shape == (1, 192, 2)
     assert model(events).shape == (1, 2)
-

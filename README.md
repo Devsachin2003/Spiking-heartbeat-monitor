@@ -46,7 +46,7 @@ python -m src.cli errors --fold 0 --seed 42 --output runs/errors-f0-s42
 python -m src.cli profile --output runs/profile.json
 ```
 
-Repeat the fold commands for folds `0`–`2` and seeds `42`–`43`. Pass `original_ann` and `original_snn` to `evaluate --models` to include the controls. A `train` command without `--fold` refits a selected model on all development patients. The three frozen full-cohort checkpoints are already packaged. Use `waveform --record 101 --sample 396 --output runs/101-396.csv` to export an original ECG window. Use a fresh output path for each run.
+Repeat the fold commands for folds `0`–`2` and seeds `42`–`43`. Pass `original_ann` and `original_snn` to `evaluate --models` to include the controls. A `train` command without `--fold` refits a selected model on all development patients. The three frozen full-cohort checkpoints are already packaged. Use `python -m src.cli waveform --record 101 --sample 396 --output runs/101-396.csv` to export an original ECG window. Use a fresh output path for each run.
 
 ## Repository
 

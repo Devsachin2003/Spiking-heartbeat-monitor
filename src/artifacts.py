@@ -3,6 +3,9 @@
 import hashlib
 import json
 from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+import torch
 
 
 def digest(path):
@@ -28,3 +31,16 @@ def matches_historical_hash(path, expected):
 
 def save_json(path, value):
     Path(path).write_text(json.dumps(value, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+
+
+def save_checkpoint(path, checkpoint):
+    """Atomically publish a checkpoint in its output directory."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(dir=path.parent, delete=False) as handle:
+        temporary_path = Path(handle.name)
+
+    try:
+        torch.save(checkpoint, temporary_path)
+        temporary_path.replace(path)
+    finally:
+        temporary_path.unlink(missing_ok=True)
