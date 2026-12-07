@@ -13,11 +13,9 @@ or battery-life advantage is claimed.
 | Role 3 | `baseline.py`, `baseline_train.py` | Baseline training, selected checkpoint and evaluation exports |
 | Role 4 | `train_eval.py` | Shared validation selection, early stopping and metric/cost exports |
 
-Role 1's loader and Role 4's validation/evaluation APIs are available. Both models
-must use the same data and runner. Role 3 now has a finalized selected checkpoint
-and held-out results; the SNN result and combined analysis remain team work. Follow each role's README; for SNN
-final training, use Role 4's validation-enabled example rather than treating the
-one-epoch `snn_train.py` integration diagnostic as a final selected experiment.
+Both models use Role 1's data and Role 4's shared validation and evaluation
+runner. Each has a selected checkpoint, held-out predictions and cost exports.
+See [the paired held-out comparison](results/role2/comparison/comparison.md).
 
 ## Start here
 
@@ -37,8 +35,8 @@ and [Role 4 shared API instructions](README_ROLE4.md).
 
 Keep downloaded/full data and run folders local. The 256-beat sample stays in
 Git for quick software checks. Run directories must be fresh; preserve existing
-experiments. Arbitrary checkpoints and run folders remain local; the finalized small baseline
-checkpoint and compact results are intentionally tracked under `results/role3/`.
+experiments. Arbitrary checkpoints and run folders remain local; the two selected checkpoints
+and accompanying results are tracked under `results/role2/` and `results/role3/`.
 The optional notebook imports the same model and demonstrates synthetic inputs;
 it does not replace the real-data command-line workflow.
 
@@ -52,3 +50,10 @@ The baseline selected lr=0.0003, epoch 1 using validation balanced accuracy
 The [portable handoff](results/role3/README.md) includes the selected small
 checkpoint, normalization, histories, predictions, metrics and figures. Verify it
 with `python scripts/verify_baseline_handoff.py` after preparing full data.
+
+## Final Role 2 result
+
+The SNN selected lr=0.0003, epoch 1 (78.80% validation balanced accuracy).
+On the same held-out split it achieved 45.56% balanced accuracy and 7.13%
+abnormal recall. See the [SNN handoff](results/role2/README.md) for the checkpoint,
+predictions, error analysis and spike figures.
