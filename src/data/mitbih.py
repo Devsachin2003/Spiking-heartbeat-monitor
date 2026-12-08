@@ -46,6 +46,7 @@ SAME_PATIENT_GROUPS = [(201, 202)]
 # Every other code is skipped: "Q" (unclassifiable), "/" and "f" (paced), and
 # markers that are not heartbeats at all, such as "+" (rhythm change) or "~"
 # (noise). The skipped codes are counted in exclusions.json.
+# Retain the case-sensitive annotation alongside its binary label for subtype analysis.
 NORMAL_SYMBOLS = {"N"}
 ABNORMAL_SYMBOLS = {"L", "R", "A", "a", "J", "S", "V", "F", "e", "j", "E"}
 
@@ -158,6 +159,7 @@ def extract_record(record_id: int, raw_dir: str | Path):
             skipped_symbols[sym] += 1
             continue
 
+        # Exclude boundary beats so every window contains only recorded samples.
         start, end = int(r) - PRE_SAMPLES, int(r) + POST_SAMPLES
         if start < 0 or end > len(signal):
             skipped_boundary[sym] += 1
@@ -358,12 +360,9 @@ def get_datasets(config: dict | None = None) -> dict:
 def get_loaders(config: dict | None = None):
     """Return PyTorch loaders for the original train, validation and test partition.
 
-    - The training loader shuffles its beats every epoch, using a fixed seed so
-      the order is the same on every computer.
-    - Validation and test keep their original order, so predictions can be
-      matched back to beat IDs easily.
-    - No beat is ever dropped (the last batch can simply be smaller than 64).
-    - In "sample" mode only training data exists, so val and test are None.
+    Training uses a seeded shuffle. Validation and test retain manifest order
+    for alignment with saved predictions. Final partial batches are retained.
+    In sample mode, validation and test loaders are None.
     """
     cfg = _cfg(config)
     datasets = get_datasets(cfg)

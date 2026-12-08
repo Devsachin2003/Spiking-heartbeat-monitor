@@ -16,6 +16,7 @@ def read_predictions(path, fold=None, seed=None):
         if value is not None and column in table:
             table = table.loc[table[column].eq(value)]
     if "sample_index" not in table:
+        # Earlier exports store the annotation offset only in the beat ID.
         table = table.assign(sample_index=table.beat_id.str.split(":").str[1].astype(int))
     expected_id = table.record_id.astype(str) + ":" + table.sample_index.astype(str)
     if (table.empty or table.beat_id.duplicated().any() or not table.beat_id.eq(expected_id).all()
@@ -26,7 +27,7 @@ def read_predictions(path, fold=None, seed=None):
 
 
 def compare_predictions(paths, fold=None, seed=None):
-    """Return aligned beat-level predictions and grouped false positives and negatives."""
+    """Require the same annotations and labels across models before counting errors."""
     combined = None
     error_columns = []
     label_columns = []

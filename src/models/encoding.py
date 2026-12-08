@@ -25,7 +25,9 @@ def delta_encode(x: torch.Tensor) -> torch.Tensor:
 
 
 def threshold_encode(x, threshold, *, residual=False):
-    """Encode a signed excursion with at most one event per sample."""
+    """Encode threshold crossings as [B, T, 2] rising/falling events,
+    with at most one event per sample.
+    """
     if not residual and threshold == .1 and x.shape[-1] == WINDOW:
         return delta_encode(x)
     return _threshold_events(x, threshold, residual=residual)
@@ -43,6 +45,7 @@ def _threshold_events(x, threshold, *, residual):
             events[:, t, 0] = rising
             events[:, t, 1] = falling
             if residual:
+                # Advance by one threshold to carry any overshoot to the next sample.
                 reference = reference + threshold * (rising.to(x.dtype) - falling.to(x.dtype))
             else:
                 reference = torch.where(rising | falling, signal[:, t], reference)
@@ -69,7 +72,11 @@ def simulation_steps(options):
 
 
 def time_grid(x, options):
-    """Apply block reduction or sample a uniformly interpolated beat window."""
+    """Resample [B, 1, 256] over the same beat duration.
+
+    Linear interpolation places samples at the centers of equal-width output bins.
+    Stride-based reduction averages complete blocks of original samples.
+    """
     if options.time_steps is not None:
         return nn.functional.interpolate(x, size=options.time_steps, mode="linear", align_corners=False)
     return temporal_average(x, options.time_stride)

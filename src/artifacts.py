@@ -13,7 +13,7 @@ def digest(path):
 
 
 def frozen_config_digest(path):
-    """Hash the frozen configuration using the original Windows line endings."""
+    """Preserve the recorded CRLF hash across Git checkout conventions."""
     data = Path(path).read_bytes().replace(b"\r\n", b"\n")
     return hashlib.sha256(data.replace(b"\n", b"\r\n")).hexdigest()
 

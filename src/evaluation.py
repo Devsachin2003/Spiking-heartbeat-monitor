@@ -11,7 +11,7 @@ from .data.splitting import patient_groups
 
 
 def metrics(y, prediction, score):
-    """Binary metrics with ties grouped for ROC-AUC and average precision."""
+    """Score class decisions and group tied scores for ROC-AUC and average precision."""
     counts = np.bincount(2 * y + prediction, minlength=4).reshape(2, 2)
     tn, fp, fn, tp = map(int, counts.ravel())
     normal, abnormal = tn + fp, fn + tp
@@ -24,6 +24,7 @@ def metrics(y, prediction, score):
         "abnormal_f1": 2 * tp / (2 * tp + fp + fn) if tp else 0.0,
     }
     order = np.argsort(-score, kind="stable")
+    # A score cutoff includes the full tie group when computing ranking metrics.
     ends = np.r_[np.flatnonzero(np.diff(score[order])), len(y) - 1]
     positives = np.cumsum(y[order])[ends]
     negatives = ends + 1 - positives
@@ -40,6 +41,7 @@ def metrics(y, prediction, score):
 
 
 def evaluate(model, inputs, labels, rr, indices, batch_size, activity=False):
+    """Return labels, decisions, scores, and optional time-summed spike counts."""
     model.eval()
     pieces = []
     hidden_sum, first_all, second_all = None, [], []
@@ -57,6 +59,7 @@ def evaluate(model, inputs, labels, rr, indices, batch_size, activity=False):
     if not torch.isfinite(logits).all():
         raise ValueError("Evaluation logits are not finite.")
     y = labels[indices].cpu().numpy()
+    # The frozen decision uses logits. Class-1 softmax scores support ranking analysis.
     pred, p = logits.argmax(1).numpy(), logits.softmax(1)[:, 1].numpy()
     if first_all:
         hidden_sum = [torch.cat(rates) for rates in (first_all, second_all)]
@@ -74,7 +77,7 @@ def prediction_table(rows, y, prediction, score):
 
 
 def breakdown(predictions):
-    """Report patient, record and subtype results from one labeled cohort."""
+    """Score groups separately, including the correct-class fraction for each subtype."""
     groups = patient_groups()
     patient_ids = predictions.record_id.map(
         lambda record: "+".join(map(str, groups.get(record, (record,)))))

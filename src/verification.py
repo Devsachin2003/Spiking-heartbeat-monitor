@@ -15,6 +15,7 @@ from .models import forward_logits
 
 
 def verify_artifacts():
+    """Verify the hashes and strict state-dict loads of the packaged checkpoints."""
     principal = {name: load_principal(name)[1]["checkpoint_sha256"] for name in PRINCIPAL}
     reference = {name: load_fold(name, REFERENCE_FOLD, REFERENCE_SEED)[1]["checkpoint_sha256"]
                  for name in (*PRINCIPAL, *CONTROLS)}
@@ -24,6 +25,7 @@ def verify_artifacts():
 
 
 def _verify_cell(cell, trial, protocol):
+    """Tie one saved comparison to its fold census and confusion counts."""
     fold, seed = cell["fold"], cell["seed"]
     config, recorded = trial["config"], trial["metrics"]
     validation = protocol["folds"][fold]["val"]
@@ -78,9 +80,11 @@ def _verify_efficiency_intervals(comparison, trials, seeds):
             support = counts.reshape(len(patients), 2, 2, 2).sum(axis=-1)
             if not np.array_equal(support[:, 0], support[:, 1]):
                 raise ValueError(f"Patient class counts differ in development fold {fold}, seed {seed}.")
+            # Apply the same patient draws to both models within each fold.
             draws = rng.integers(len(patients), size=(2000, len(patients)))
             pooled_points.append(counts.sum(axis=0))
             pooled_draws.append(counts[draws].sum(axis=1))
+        # Pool confusion counts across folds before computing each recall difference.
         point = np.sum(pooled_points, axis=0)
         draws = np.sum(pooled_draws, axis=0)
         valid = (draws[:, 0, :2].sum(axis=1) > 0) & (draws[:, 0, 2:].sum(axis=1) > 0)
@@ -145,6 +149,7 @@ def verify_evidence():
 
 
 def verify_parity(rows, windows, protocol, devices):
+    """Check principal-model logits and decisions against development fixtures."""
     reference = read_json(FITS / "development_reference.json")
     beat_ids = reference["beat_ids"]
     indices = pd.Index(rows.beat_id).get_indexer(beat_ids)

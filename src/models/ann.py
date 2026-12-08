@@ -123,6 +123,7 @@ class BaselineMLP(nn.Module):
 
 
 def rhythm_head():
+    """Start the rhythm ablation with zero contribution to the waveform logits."""
     layer = nn.Linear(5, 2, bias=False)
     nn.init.zeros_(layer.weight)
     return layer

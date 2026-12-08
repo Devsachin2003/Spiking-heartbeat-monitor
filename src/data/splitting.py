@@ -46,7 +46,10 @@ def fold_summary(rows, folds):
 
 
 def check_folds(rows, folds):
-    """Verify the full partition and all train-validation patient complements."""
+    """Check exact development coverage and patient separation from the test set.
+
+    Each validation fold and its training complement must also be patient-disjoint.
+    """
     development = set(SPLITS["train"] + SPLITS["val"])
     locked = set(SPLITS["test"])
     groups = patient_groups()
@@ -95,12 +98,14 @@ def stratify(patient_beat_counts):
     features = np.column_stack((normal, abnormal, counts[:, common_columns], present[:, common_columns]))
     target = features.sum(0) / 3
     scale = np.maximum(target, 1)
+    # A subtype can reach at most one fold per distinct patient who has it.
     attainable = np.minimum(3, present.sum(0))
 
     def objective(features_by_fold, support_by_fold):
         covered = (support_by_fold > 0).sum(axis=-2)
         missing = (attainable - covered).sum(axis=-1)
         errors = ((features_by_fold - target) / scale) ** 2
+        # Missing subtype coverage carries more weight than count imbalance.
         return 100 * missing + errors[..., :2].mean(axis=(-2, -1)) + (
             errors[..., 2:8].mean(axis=(-2, -1)) + .25 * errors[..., 8:].mean(axis=(-2, -1))
         )
@@ -117,6 +122,7 @@ def stratify(patient_beat_counts):
         volume = np.stack([features[allocation == fold].sum(0) for fold in cells])
         support = np.stack([present[allocation == fold].sum(0) for fold in cells])
         score = objective(volume, support)
+        # Swap whole patients across folds to preserve the patient counts per fold.
         while True:
             swap = allocation[left_all] != allocation[right_all]
             left, right = left_all[swap], right_all[swap]
@@ -138,6 +144,7 @@ def stratify(patient_beat_counts):
 
 
 def build_protocol(rows, input_sha256):
+    """Regenerate the frozen folds using annotation counts alone."""
     records = sorted(set(rows.record_id))
     groups = patient_groups()
     patients = sorted({groups.get(r, (r,)) for r in records})

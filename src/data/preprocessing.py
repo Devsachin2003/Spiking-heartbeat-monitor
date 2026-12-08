@@ -6,7 +6,11 @@ from .mitbih import FS, PRE_SAMPLES
 
 
 def causal_bandpass(windows, upper_hz=40.):
-    """Filter each window forward, using its first sample as initial steady state."""
+    """Filter [beat, sample] windows independently with a forward pass.
+
+    Scale the steady-state initial conditions by the first sample to limit
+    startup transients.
+    """
     from scipy.signal import butter, sosfilt, sosfilt_zi
 
     sos = butter(2, (.5, upper_hz), btype="bandpass", fs=FS, output="sos")
@@ -30,11 +34,12 @@ def apply_normalization(windows, norm):
 
 
 def transform_windows(windows, train_mask, preprocessing):
-    """Use earlier samples for baseline centering and fit scales on training."""
+    """Fit one center and scale across samples from training windows only."""
     windows = preprocess_windows(windows, preprocessing)
     train = windows[train_mask].astype(np.float64)
     if preprocessing == "robust":
         lower, center, upper = np.percentile(train, [25, 50, 75])
+        # A Gaussian distribution has an IQR of about 1.349 standard deviations.
         scale = (upper - lower) / 1.3489795003921634
         method = "median and Gaussian-equivalent interquartile scale"
     else:
