@@ -1,59 +1,63 @@
 # Spiking Heartbeat Monitor
 
-A course comparison of a conventional MLP and a spiking neural network on
-MIT-BIH heartbeat windows. Operation counts are analytical; no measured energy
-or battery-life advantage is claimed.
+This Brain-Inspired Computing course project compares conventional and spiking neural networks for patient-independent ECG classification. The models classify 256-sample MLII windows from annotated heartbeats in the MIT-BIH Arrhythmia Database. [Final report](docs/CS525_Final_Report.pdf)
 
-## Team modules
+## Results
 
-| Owner | Files | Handoff |
+| Model | Development balanced accuracy | Reserved-test balanced accuracy | Reserved-test abnormal recall |
+| --- | ---: | ---: | ---: |
+| Original ANN | 78.58% | 55.33% | 30.07% |
+| Original SNN | 67.24% | 45.56% | 7.13% |
+| Optimized ANN | 79.70% | 71.93% | 63.82% |
+| Accuracy SNN | 81.71% | 52.64% | 6.19% |
+| Efficiency SNN | 80.49% | 52.96% | 7.41% |
+
+Development averages use three patient-grouped folds and two seeds. The original-model test scores come from historical epoch-1 fits. The three selected models were fitted on all development patients and evaluated on the same 20,224 reserved beats. The efficiency SNN uses a 192-step grid and narrower layers to reduce estimated dense MACs by 42.3% relative to the accuracy SNN. The study measured GPU latency. Electrical energy remains unmeasured. [Study methods](docs/methodology.md) · [Patient split](docs/experimental_evaluation_protocol.md)
+
+## Implementation
+
+| Classifier | Implementation | Trained checkpoint |
 | --- | --- | --- |
-| Role 1 | `data.py`, `configs/role1_data_v1.json` | Shared loaders, class counts, manifest and training normalizer |
-| Role 2 | `snn.py`, SNN training/diagnostic scripts | Spiking classifier and spike/cost statistics |
-| Role 3 | `baseline.py`, `baseline_train.py` | Baseline training, selected checkpoint and evaluation exports |
-| Role 4 | `train_eval.py` | Shared validation selection, early stopping and metric/cost exports |
+| Optimized ANN | [ann.py](src/models/ann.py) | [optimized_ann.pt](results/models/optimized_ann.pt) |
+| Accuracy-focused SNN | [snn_accuracy.py](src/models/snn_accuracy.py) | [accuracy_snn.pt](results/models/accuracy_snn.pt) |
+| Efficiency-focused SNN | [snn_efficiency.py](src/models/snn_efficiency.py) | [efficiency_snn.pt](results/models/efficiency_snn.pt) |
 
-Both models use Role 1's data and Role 4's shared validation and evaluation
-runner. Each has a selected checkpoint, held-out predictions and cost exports.
-See [the paired held-out comparison](results/role2/comparison/comparison.md).
+All three classifiers share data preparation, training, and evaluation. The two SNNs also share [LIF dynamics and temporal readout](src/models/snn_common.py) and [delta encoding](src/models/encoding.py).
 
-## Start here
+## Repository structure
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python data.py --download --prepare --check
-python -m pytest -q -p no:cacheprovider
-python baseline_train.py --check-only
-python baseline_train.py --protocol smoke --run-dir runs/baseline/smoke
+```text
+configs/                        Patient assignments and model recipes
+src/
+  data/                         ECG preparation, preprocessing, and patient splits
+  models/                       Classifiers and shared model components
+  cli.py                        Data, training, evaluation, and verification commands
+  training.py, evaluation.py    Shared fitting and scoring
+  efficiency.py                 Operation counts and profiling
+  statistics.py                 Statistical analysis of saved predictions
+  statistical_figures.py        Research figure generation
+results/
+  models/                       Trained checkpoints and provenance
+  study/                        Development fits, trial results, and statistical evidence
+docs/                           Report, methodology, and reproducibility guide
+tests/                          Model, data, and reproduction checks
 ```
 
-Continue with [Role 3's validation training and evaluation commands](README_ROLE3.md).
-See [Role 1 data instructions](README_ROLE1.md), [Role 2 model instructions](README_ROLE2.md)
-and [Role 4 shared API instructions](README_ROLE4.md).
+## Reproduce the report
 
-Keep downloaded/full data and run folders local. The 256-beat sample stays in
-Git for quick software checks. Run directories must be fresh; preserve existing
-experiments. Arbitrary checkpoints and run folders remain local; the two selected checkpoints
-and accompanying results are tracked under `results/role2/` and `results/role3/`.
-The optional notebook imports the same model and demonstrates synthetic inputs;
-it does not replace the real-data command-line workflow.
+Use Python 3.12 in an activated virtual environment. The statistics and figures use saved predictions and tracked study evidence. GPU training and profiling use a CUDA build of PyTorch.
 
-## Final Role 3 result
+```bash
+python -m pip install -r requirements.txt
+python -m src.cli reproduce
+python -m src.statistics --output runs/statistics
+python -m src.statistical_figures --data runs/statistics --output runs/statistical-figures
+python -m pytest -q
+```
 
-The baseline selected lr=0.0003, epoch 1 using validation balanced accuracy
-(80.79%). On 20,224 held-out beats it achieved 55.33% balanced accuracy and
-30.07% abnormal recall. Generalization is weak; see the limitations in the
-[final baseline report](docs/baseline_results.md).
+The data preparation, checkpoint loading, five-model development replay, training, and profiling commands are in the [reproducibility guide](docs/reproducibility.md).
 
-The [portable handoff](results/role3/README.md) includes the selected small
-checkpoint, normalization, histories, predictions, metrics and figures. Verify it
-with `python scripts/verify_baseline_handoff.py` after preparing full data.
+## References and acknowledgments
 
-## Final Role 2 result
-
-The SNN selected lr=0.0003, epoch 1 (78.80% validation balanced accuracy).
-On the same held-out split it achieved 45.56% balanced accuracy and 7.13%
-abnormal recall. See the [SNN handoff](results/role2/README.md) for the checkpoint,
-predictions, error analysis and spike figures.
+- Moody and Mark, *MIT-BIH Arrhythmia Database*. Data and expert beat annotations supplied by PhysioNet. [Dataset and citation](https://physionet.org/content/mitdb/1.0.0/)
+- Eshraghian et al., *Training Spiking Neural Networks Using Lessons From Deep Learning*. [Paper](https://arxiv.org/abs/2109.12894)

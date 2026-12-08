@@ -1,0 +1,378 @@
+{
+  "name": "patient-grouped-development-v1",
+  "input_sha256": {
+    "manifest.csv": "c57a555eecd36f3141002731e0fb324c59616a7083cfd26e3555fb1c9f9d8379",
+    "windows.npz": "c8e16ed274cc537334a5df6114a05df00d344deb0839573315df424175451ebb"
+  },
+  "subtype_order": [
+    "A",
+    "E",
+    "F",
+    "J",
+    "L",
+    "N",
+    "R",
+    "S",
+    "V",
+    "a",
+    "e",
+    "j"
+  ],
+  "allocator": {
+    "seed": 271828,
+    "restarts": 48,
+    "objective": 0.08427454830254398,
+    "common_labels": [
+      "A",
+      "F",
+      "L",
+      "N",
+      "R",
+      "V"
+    ],
+    "attained_coverage_folds": {
+      "A": 3,
+      "E": 1,
+      "F": 3,
+      "J": 3,
+      "L": 3,
+      "N": 3,
+      "R": 3,
+      "S": 1,
+      "V": 3,
+      "a": 3,
+      "e": 1,
+      "j": 3
+    }
+  },
+  "validation_records": [
+    [
+      101,
+      111,
+      116,
+      122,
+      124,
+      203,
+      208,
+      209,
+      215,
+      221,
+      231
+    ],
+    [
+      105,
+      106,
+      109,
+      112,
+      114,
+      118,
+      119,
+      200,
+      213,
+      222,
+      230
+    ],
+    [
+      108,
+      115,
+      123,
+      205,
+      207,
+      212,
+      214,
+      220,
+      223,
+      228,
+      233,
+      234
+    ]
+  ],
+  "locked_test_records": [
+    100,
+    103,
+    113,
+    117,
+    121,
+    201,
+    202,
+    210,
+    219,
+    232
+  ],
+  "folds": [
+    {
+      "train": {
+        "records": [
+          105,
+          106,
+          108,
+          109,
+          112,
+          114,
+          115,
+          118,
+          119,
+          123,
+          200,
+          205,
+          207,
+          212,
+          213,
+          214,
+          220,
+          222,
+          223,
+          228,
+          230,
+          233,
+          234
+        ],
+        "counts": [
+          37921,
+          15754
+        ],
+        "subtypes": {
+          "A": 661,
+          "E": 105,
+          "F": 409,
+          "J": 53,
+          "L": 5949,
+          "N": 37921,
+          "R": 4075,
+          "S": 0,
+          "V": 4269,
+          "a": 4,
+          "e": 16,
+          "j": 213
+        }
+      },
+      "val": {
+        "records": [
+          101,
+          111,
+          116,
+          122,
+          124,
+          203,
+          208,
+          209,
+          215,
+          221,
+          231
+        ],
+        "counts": [
+          18908,
+          7872
+        ],
+        "subtypes": {
+          "A": 393,
+          "E": 0,
+          "F": 379,
+          "J": 29,
+          "L": 2123,
+          "N": 18908,
+          "R": 2783,
+          "S": 2,
+          "V": 2156,
+          "a": 2,
+          "e": 0,
+          "j": 5
+        }
+      }
+    },
+    {
+      "train": {
+        "records": [
+          101,
+          108,
+          111,
+          115,
+          116,
+          122,
+          123,
+          124,
+          203,
+          205,
+          207,
+          208,
+          209,
+          212,
+          214,
+          215,
+          220,
+          221,
+          223,
+          228,
+          231,
+          233,
+          234
+        ],
+        "counts": [
+          38201,
+          15862
+        ],
+        "subtypes": {
+          "A": 683,
+          "E": 105,
+          "F": 418,
+          "J": 79,
+          "L": 5581,
+          "N": 38201,
+          "R": 4693,
+          "S": 2,
+          "V": 4276,
+          "a": 3,
+          "e": 16,
+          "j": 6
+        }
+      },
+      "val": {
+        "records": [
+          105,
+          106,
+          109,
+          112,
+          114,
+          118,
+          119,
+          200,
+          213,
+          222,
+          230
+        ],
+        "counts": [
+          18628,
+          7764
+        ],
+        "subtypes": {
+          "A": 371,
+          "E": 0,
+          "F": 370,
+          "J": 3,
+          "L": 2491,
+          "N": 18628,
+          "R": 2165,
+          "S": 0,
+          "V": 2149,
+          "a": 3,
+          "e": 0,
+          "j": 212
+        }
+      }
+    },
+    {
+      "train": {
+        "records": [
+          101,
+          105,
+          106,
+          109,
+          111,
+          112,
+          114,
+          116,
+          118,
+          119,
+          122,
+          124,
+          200,
+          203,
+          208,
+          209,
+          213,
+          215,
+          221,
+          222,
+          230,
+          231
+        ],
+        "counts": [
+          37536,
+          15636
+        ],
+        "subtypes": {
+          "A": 764,
+          "E": 0,
+          "F": 749,
+          "J": 32,
+          "L": 4614,
+          "N": 37536,
+          "R": 4948,
+          "S": 2,
+          "V": 4305,
+          "a": 5,
+          "e": 0,
+          "j": 217
+        }
+      },
+      "val": {
+        "records": [
+          108,
+          115,
+          123,
+          205,
+          207,
+          212,
+          214,
+          220,
+          223,
+          228,
+          233,
+          234
+        ],
+        "counts": [
+          19293,
+          7990
+        ],
+        "subtypes": {
+          "A": 290,
+          "E": 105,
+          "F": 39,
+          "J": 50,
+          "L": 3458,
+          "N": 19293,
+          "R": 1910,
+          "S": 0,
+          "V": 2120,
+          "a": 1,
+          "e": 16,
+          "j": 1
+        }
+      }
+    }
+  ],
+  "training": {
+    "epochs": 5,
+    "batch_size": 1024,
+    "lr": 0.0003,
+    "seeds": [
+      42,
+      43
+    ],
+    "models": [
+      "ann",
+      "snn",
+      "snn_bins"
+    ],
+    "optimizer": "Adam",
+    "weight_decay": 0,
+    "float_dtype": "float32",
+    "class_weights": "training N / (2 * class count)",
+    "normalization": "global population moments from training windows only",
+    "checkpoint": "fixed final epoch; no validation scores during training",
+    "decision": "raw logit argmax"
+  },
+  "metrics": {
+    "primary": "mean fold balanced accuracy per seed",
+    "secondary": [
+      "normal recall",
+      "abnormal recall",
+      "ROC-AUC",
+      "average precision",
+      "abnormal F1",
+      "pooled subtype recall",
+      "per-record metrics"
+    ],
+    "paired_interval": "within-fold patient bootstrap conditional on fixed trained models"
+  }
+}

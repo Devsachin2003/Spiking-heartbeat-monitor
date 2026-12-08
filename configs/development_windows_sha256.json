@@ -1,0 +1,5 @@
+{
+  "manifest_sha256": "c57a555eecd36f3141002731e0fb324c59616a7083cfd26e3555fb1c9f9d8379",
+  "windows_sha256": "50718f0a6979b8eca1cf438a85d7c9f411c41124106d5ac252a9e7e2b4939ec0",
+  "encoding": "Official train windows followed by official validation windows, C-order little-endian float32"
+}

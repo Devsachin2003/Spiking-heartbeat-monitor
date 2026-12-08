@@ -1,0 +1,49 @@
+{
+  "protocol_sha256": "8caff3479a8a76210b9116d16e0dc352ad50e0346e25cec5ebd29dce773a2a20",
+  "training_cohort": "official train plus validation",
+  "epochs": 5,
+  "batch_size": 1024,
+  "seed": 42,
+  "decision": "logit argmax, abnormal if p > 0.5",
+  "settings": {
+    "ann": {
+      "model": {
+        "dropout": 0.15
+      }
+    },
+    "snn_bins": {
+      "preprocessing": "bandpass"
+    }
+  },
+  "lr": {
+    "ann": 0.0003,
+    "snn_bins": 0.0003
+  },
+  "selected_run_ids": {
+    "ann": [
+      "opt-04-reference-s42-f0",
+      "opt-05-final-ann-s42-f1",
+      "opt-05-final-ann-s42-f2",
+      "opt-05-final-ann-s43-f0",
+      "opt-05-final-ann-s43-f1",
+      "opt-05-final-ann-s43-f2"
+    ],
+    "snn_bins": [
+      "opt-02-bandpass-s42-f0",
+      "opt-02-check-bandpass-snn_bins-s42-f1",
+      "opt-05-filter-only-s42-f2",
+      "opt-05-filter-only-s43-f0",
+      "opt-05-filter-only-s43-f1",
+      "opt-05-filter-only-s43-f2"
+    ]
+  },
+  "metrics": [
+    "balanced_accuracy",
+    "normal_recall",
+    "abnormal_recall",
+    "abnormal_f1",
+    "roc_auc",
+    "average_precision",
+    "subtype_recall"
+  ]
+}

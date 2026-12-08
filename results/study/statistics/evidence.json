@@ -1,0 +1,121 @@
+{
+  "scope": "Saved class decisions and abnormal softmax probabilities for the original 20,224 locked MIT-BIH beats.",
+  "sha256": {
+    "configs/experimental_development_v1.json": "6e869433c5eaea54892a9fe029e4e2a5a8447375b418973d09d069deb5d39587",
+    "results/study/comparison.json": "d369e90eeab0b97de58dd04e8cf1469340f5636f9bf907391513f6e790e53f73",
+    "results/study/efficiency.json": "e9d789eed5bfb8a12fa9c2ecc34c493443697dac06ddca38ef9c4e6be51bba66",
+    "results/study/statistics/development_patient_subtypes.csv": "3705abb6d3e55d5dcd9e61202556d875f944751730d334f3d3654901b53297d9",
+    "results/study/statistics/locked_predictions.csv.gz": "e86de206bdf90e75f316508c76488ae452a53db5b78b0caffc94a9f181e89845",
+    "results/study/statistics/locked_metrics.csv": "7f3dedc575cf28098ce17f1fd8ed629f66e124aed5cc85e8a174dd07e5c74d90"
+  },
+  "text_hash_convention": "CRLF normalized to LF for CSV/JSON. The gzip hash is byte-exact.",
+  "original_prediction_sources": {
+    "original_ann": {
+      "archived_prediction_sha256": "5e886d3f200109aab8ab6ac3910963bfc1ca8cca255906076887b33aeb87aee8",
+      "archived_metrics_sha256": "6edaca955b0ea521c94688667a0cf11291c5828b8fd9b382319cced8ed70943d",
+      "original_source": "runs/phase9-preservation/standalone-research-workspace/results/role3/test/predictions.csv"
+    },
+    "original_snn": {
+      "archived_prediction_sha256": "3bfc1e607a1be66365dd26fff92bffa8200efb071f92c0f77b9c327907e62165",
+      "archived_metrics_sha256": "28acbd11fb659756eabcdc13c1f502a47ddb0d5ea12915bc4ef35d253ef51efb",
+      "original_source": "runs/phase9-preservation/standalone-research-workspace/results/role2/test/predictions.csv"
+    },
+    "optimized_ann": {
+      "archived_prediction_sha256": "086227920e725dfaa866b67623b0dffd0469e4d6a9a178c0e19de03c34adb6e9",
+      "archived_metrics_sha256": "fe68aacdc2b50b46b6b78b400ade40222f34a28866c5aa6e596205abde8c7850",
+      "original_source": "runs/locked-test/optimized_ann/predictions.csv"
+    },
+    "accuracy_snn": {
+      "archived_prediction_sha256": "5c7c3bdde06d4063c231fb7f41cec678bce97e3e3bb4babe1d99fcca06debaf7",
+      "archived_metrics_sha256": "58818bf07f5f721c34c3aacca48ae8bb6a536738430e850013ad09bd18ce0745",
+      "original_source": "runs/locked-test/accuracy_snn/predictions.csv"
+    },
+    "efficiency_snn": {
+      "archived_prediction_sha256": "84eb1066996ff645cf6f5a8146f8e159f5f2e5a5409cb1ca302612a35dd0a49c",
+      "archived_metrics_sha256": "7aed48870517751c809a3f0623f35ea574641cb8005c28d16b74919ac8548634",
+      "original_source": "runs/locked-test/efficiency_snn/predictions.csv"
+    }
+  },
+  "source_manifest_sha256": "c57a555eecd36f3141002731e0fb324c59616a7083cfd26e3555fb1c9f9d8379",
+  "cohort": {
+    "n_beats": 20224,
+    "normal": 17687,
+    "abnormal": 2537,
+    "patients": 9,
+    "records": [
+      100,
+      103,
+      113,
+      117,
+      121,
+      201,
+      202,
+      210,
+      219,
+      232
+    ],
+    "same_patient_records": [
+      201,
+      202
+    ]
+  },
+  "historical_comparability": {
+    "historical": {
+      "training_counts": {
+        "normal": 51961,
+        "abnormal": 15086
+      },
+      "training_beats": 67047,
+      "preprocessing": "Original MLII windows with global z-scoring from original training partition only",
+      "checkpoint_selection": "Validation balanced accuracy selected epoch 1 and learning rate 0.0003 after the two learning-rate trials.",
+      "batch_size": 64,
+      "inference_device": "CPU",
+      "windows_archive_sha256": {
+        "original_ann": "3f00f9f943dc9bf6279f114d638702946862c88b4b6546ce565cd513b3c2bb4c",
+        "original_snn": "bd8fd92a68976d89fa65fb687726ec924c3080acc3b335ec0116fb1001c0a252"
+      },
+      "software": {
+        "original_ann": {
+          "torch": "2.14.1",
+          "numpy": "2.4.6",
+          "wfdb": "4.3.1"
+        },
+        "original_snn": {
+          "torch": "2.9.1",
+          "numpy": "2.2.6",
+          "wfdb": "4.3.1",
+          "snntorch": "1.0.0"
+        }
+      }
+    },
+    "current": {
+      "training_counts": {
+        "normal": 56829,
+        "abnormal": 23626
+      },
+      "training_beats": 80455,
+      "preprocessing": "Normalization from the full development cohort. The optimized ANN uses global scaling. Both selected SNNs use causal bandpass filtering and training-fit scaling.",
+      "checkpoint_selection": "Fixed epoch 5 full-development fits after model selection on patient-grouped development folds.",
+      "batch_size": 1024,
+      "inference_device": "NVIDIA GeForce RTX 5060 Laptop GPU",
+      "software": {
+        "torch": "2.11.0+cu128",
+        "numpy": "2.5.5",
+        "pandas": "3.1.1",
+        "scipy": "1.18.1",
+        "wfdb": "4.3.1",
+        "snntorch": "1.0.0",
+        "pytest": "9.2.0"
+      },
+      "windows_archive_sha256": "c8e16ed274cc537334a5df6114a05df00d344deb0839573315df424175451ebb"
+    },
+    "limits": [
+      "Identical beat identities and labels support paired comparison of fitted pipelines.",
+      "Original and current processed windows archive hashes differ. The manifest hashes agree. Historical raw array byte parity was not established.",
+      "Training data, normalization/filtering, selection, architecture and inference environments were not controlled one at a time.",
+      "Softmax values are compared as saved scores; calibration and threshold changes were not assessed.",
+      "Historical test scores were previously known. There are nine locked patients and substantial within-patient dependence.",
+      "This is a descriptive post-hoc analysis; the exclusion of record 232 is a sensitivity analysis, not a new test cohort."
+    ]
+  }
+}

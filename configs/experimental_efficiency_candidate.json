@@ -1,0 +1,33 @@
+{
+  "protocol_sha256": "8caff3479a8a76210b9116d16e0dc352ad50e0346e25cec5ebd29dce773a2a20",
+  "training_cohort": "official train plus validation",
+  "epochs": 5,
+  "batch_size": 1024,
+  "seed": 42,
+  "decision": "logit argmax, abnormal if p > 0.5",
+  "settings": {
+    "snn_bins": {
+      "model": {
+        "time_steps": 192,
+        "width": [
+          112,
+          56
+        ]
+      },
+      "preprocessing": "bandpass"
+    }
+  },
+  "lr": {
+    "snn_bins": 0.0003
+  },
+  "selected_run_ids": {
+    "snn_bins": [
+      "p8-intermediate-s42-f0",
+      "p8-intermediate-s42-f1",
+      "p8-intermediate-s42-f2",
+      "p8-intermediate-s43-f0",
+      "p8-intermediate-s43-f1",
+      "p8-intermediate-s43-f2"
+    ]
+  }
+}
