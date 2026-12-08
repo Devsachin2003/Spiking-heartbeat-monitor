@@ -1,6 +1,6 @@
 # Spiking Heartbeat Monitor
 
-This Brain-Inspired Computing course project compares conventional and spiking neural networks for patient-independent ECG classification. The models classify 256-sample MLII windows from annotated heartbeats in the MIT-BIH Arrhythmia Database. [Final report](docs/CS525%20Report.pdf)
+This Brain-Inspired Computing course project compares conventional and spiking neural networks for patient-independent ECG classification. The models classify 256-sample MLII windows from annotated heartbeats in the MIT-BIH Arrhythmia Database. [Final report](docs/CS525_Final_Report.pdf)
 
 ## Results
 
