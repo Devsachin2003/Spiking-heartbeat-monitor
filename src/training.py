@@ -43,6 +43,7 @@ def seed_everything(
 
 
 def train(output, args, variant, rows, x, labels, is_val, rhythm, metadata, study=StudySettings()):
+    """Fit on development training indices and score a held-out fold when supplied."""
     begin = perf_counter()
     deadline = begin + 29 * 60
     seed_everything(args.seed)
@@ -61,6 +62,7 @@ def train(output, args, variant, rows, x, labels, is_val, rhythm, metadata, stud
     counts = torch.bincount(labels[train_ids.cuda()], minlength=2)
     if (counts == 0).any():
         raise ValueError("Training requires both labels.")
+    # Inverse-frequency weights give each class equal total weight in the training subset.
     weights = counts.sum() / (2 * counts)
     if study.weighting == "sqrt":
         weights = weights.sqrt()
@@ -106,6 +108,7 @@ def train(output, args, variant, rows, x, labels, is_val, rhythm, metadata, stud
                 logits = forward_logits(model, inputs[idx], batch_rr)
                 penalty = 0.
             loss_sum = criterion(logits, target)
+            # Retain the weight sum so epoch loss accounts for differing batch composition.
             batch_weight = weights[target].sum()
             loss = loss_sum / batch_weight + penalty
             if not torch.isfinite(loss):
@@ -132,6 +135,7 @@ def train(output, args, variant, rows, x, labels, is_val, rhythm, metadata, stud
             scheduler.step()
         message = f"{output.name} epoch {epoch} loss={row['loss']:.5f}"
         if not args.protocol:
+            # Preliminary runs used validation selection. Frozen comparisons use the final epoch.
             y, pred, p, _ = evaluate(model, inputs, labels, rr, val_ids, args.batch_size)
             result = metrics(y, pred, p)
             ba = result["balanced_accuracy"]

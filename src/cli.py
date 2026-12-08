@@ -37,6 +37,7 @@ def prepare(args):
 
 
 def train_command(args):
+    """Resolve the frozen recipe and fit on development records only."""
     rows, windows = load_development(args.data_dir)
     protocol = read_protocol(PROTOCOL_PATH, rows, windows, args.data_dir)
     matched = protocol["training"]
@@ -84,6 +85,7 @@ def train_command(args):
 
 
 def evaluate_command(args):
+    """Replay a development fold or evaluate the three principal fits with test approval."""
     locked = args.approved_locked_evaluation
     if locked and (args.fold is not None or args.limit is not None or args.fits is not None
                    or set(args.models) != set(PRINCIPAL)):

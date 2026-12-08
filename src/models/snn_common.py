@@ -127,7 +127,7 @@ class DevelopmentSNN(SpikingHeartbeatClassifier):
             self.fc1 = nn.Linear(2, h1)
             self.fc2 = nn.Linear(h1, h2)
             self.fc3 = nn.Linear(h2, 2)
-        # Keep the passive decay over a fixed physical interval.
+        # Preserve total passive membrane decay when changing the number of time steps.
         beta = options.beta ** (WINDOW / self.steps)
         if (beta, options.neuron_threshold, options.reset, options.surrogate_kind,
             options.slope, options.learn_beta) != (.9, 1., "subtract", "fast", 25., False):
@@ -148,6 +148,7 @@ class DevelopmentSNN(SpikingHeartbeatClassifier):
         if self.bins > 1:
             original = self.fc3
             self.fc3 = nn.Linear(self.bins * h2, 2)
+            # Equal bin weights recover the global-rate readout at initialization.
             with torch.no_grad():
                 self.fc3.weight.copy_(original.weight.repeat(1, self.bins) / self.bins)
                 self.fc3.bias.copy_(original.bias)
@@ -162,9 +163,10 @@ class DevelopmentSNN(SpikingHeartbeatClassifier):
                 layer.bias.clamp_(-self.bias_cap, self.bias_cap)
 
     def forward(self, events, rr=None, *, traces=False):
-        """Return logits, optionally with hidden rasters [B,T,H]."""
+        """Return logits and optional [B, T, H] spike rasters for independent beats."""
         if events.ndim != 3 or events.shape[1:] != (self.steps, 2):
             raise ValueError(f"Expected encoded [B,{self.steps},2] events.")
+        # Batch the input projection across time before running the LIF recurrence.
         current = self.fc1(events.transpose(0, 1).contiguous()).unbind(0)
         h1, h2 = self.width
         mem1 = events.new_zeros((len(events), h1))
@@ -190,7 +192,11 @@ class DevelopmentSNN(SpikingHeartbeatClassifier):
 
 
 def readout_rates(spikes, bins, variant):
-    """Aggregate [B,T,H] rasters into the selected rate representation."""
+    """Average equal-duration bins of [B, T, H] spikes into [B, bins * H].
+
+    Sorting removes bin order for each neuron. Repeating the global mean
+    removes bin differences while retaining the same readout width.
+    """
     rates = spikes.reshape(len(spikes), bins, -1, spikes.shape[-1]).mean(2)
     if variant == "snn_bins_unordered":
         rates = rates.sort(dim=1, stable=True).values

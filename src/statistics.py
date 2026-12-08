@@ -64,6 +64,7 @@ def metrics(rows, model):
 
 
 def load_aligned(reference):
+    """Check beat identities and recover the saved decisions and scores per model."""
     protocol = read_json(PROTOCOL)
     with gzip.open(EVIDENCE / "locked_predictions.csv.gz", "rt", encoding="utf-8", newline="") as handle:
         cohort = list(csv.DictReader(handle))
@@ -84,6 +85,7 @@ def load_aligned(reference):
         for model in MODELS:
             label = int(row.pop(f"{model}_y_pred"))
             probability = float(row.pop(f"{model}_p_abnormal"))
+            # A serialized score of 0.5 can conceal the original logit ordering.
             if (label not in (0, 1) or not math.isfinite(probability) or not 0 <= probability <= 1
                     or (probability != .5 and label != int(probability > .5))):
                 raise ValueError(f"Invalid saved prediction for {model}/{row['beat_id']}")
@@ -130,6 +132,7 @@ def checked_inputs():
 
 
 def roc_pr(y, score):
+    """Group tied cutoffs and compute trapezoidal ROC-AUC and stepwise AP."""
     order = np.argsort(-score, kind="stable")
     sorted_scores, sorted_y = score[order], y[order]
     ends = np.r_[np.flatnonzero(np.diff(sorted_scores)), len(y) - 1]
@@ -172,6 +175,7 @@ def evaluate_probabilities(cohort, reference, out):
         for key, value in (("roc_auc", auc), ("average_precision", ap)):
             verify_close(value, float(reference[model][key]), f"{model}/{key}")
         curves.extend({"model": model, **pt} for pt in points)
+        # Interior edges belong to the upper bin. The last bin includes 1.0.
         bins = np.minimum(np.searchsorted(np.linspace(0, 1, 11), score, side="right") - 1, 9)
         ece = 0.
         for index in range(10):
@@ -217,6 +221,7 @@ def safe_divide(numerator, denominator):
 
 
 def pooled_stats(sums):
+    """Compute beat-pooled metrics from confusion counts and summed squared errors."""
     tn, fp, fn, tp, squared_error = np.moveaxis(np.asarray(sums), -1, 0)
     recall, specificity = safe_divide(tp, fn + tp), safe_divide(tn, tn + fp)
     n = tn + fp + fn + tp
@@ -232,6 +237,7 @@ def named_finite(value):
 
 
 def interval(samples):
+    """Take the 95% percentile interval over draws with a defined statistic."""
     values = samples[np.isfinite(samples)]
     if not len(values):
         return {"lower_95": None, "upper_95": None, "valid_replicates": 0, "undefined_replicates": len(samples)}
@@ -242,7 +248,11 @@ def interval(samples):
 
 
 def cluster_rank_metrics(y, score, patients, weights):
-    """Evaluate weighted ROC-AUC and AP using only score groups containing positives."""
+    """Recompute pooled ranking metrics for each set of patient multiplicities.
+
+    Patient and tied-score counts let each draw reuse a single score ordering.
+    Only groups with positives contribute AP increments or ROC pair credit.
+    """
     order = np.argsort(-score, kind="stable")
     sorted_y, sorted_p = y[order], patients[order]
     groups = np.cumsum(np.r_[0, np.diff(score[order]) != 0])
@@ -262,6 +272,7 @@ def cluster_rank_metrics(y, score, patients, weights):
         tp, fp = block @ cumulative_positive.T, block @ cumulative_negative.T
         group_positive = block @ positive_group.T
         ties = block @ negative_ties.T
+        # Each positive beats lower-scoring negatives and receives half credit for ties.
         pair_credit = n_negative[:,None] - fp + .5 * ties
         auc = safe_divide(np.sum(group_positive*pair_credit,axis=1),n_positive*n_negative)
         precision = np.divide(tp, tp+fp, out=np.zeros_like(tp), where=tp+fp!=0)
@@ -272,11 +283,13 @@ def cluster_rank_metrics(y, score, patients, weights):
 
 
 def patient_statistics(cohort, scores, y, locked, symbols, out):
+    """Report patient and beat-pooled metrics conditional on the saved fits."""
     by_patient = group(cohort, "patient_id")
     patients = list(by_patient)
     indices = {p: np.flatnonzero([r["patient_id"] == p for r in cohort]) for p in patients}
     n = len(patients)
     rng = np.random.default_rng(BOOT_SEED)
+    # Reuse each whole-patient draw for every model to preserve pairing.
     draws = rng.multinomial(n, np.full(n, 1 / n), size=REPLICATES)
     full = np.ones((1, n))
     omit = np.ones((n, n)) - np.eye(n)
@@ -305,6 +318,7 @@ def patient_statistics(cohort, scores, y, locked, symbols, out):
         sufficient = np.asarray(sufficient)
         individual = pooled_stats(sufficient)
         point[model], bootstrap[model] = {}, {}
+        # Apply patient multiplicities to counts before forming beat-pooled rates.
         pooled_full = pooled_stats(full @ sufficient)
         pooled_drawn = pooled_stats(draws @ sufficient)
         pooled_loo = pooled_stats(omit @ sufficient)
@@ -323,6 +337,7 @@ def patient_statistics(cohort, scores, y, locked, symbols, out):
         for key in MACRO:
             values = individual[key]
             valid = np.isfinite(values)
+            # A macro mean gives equal weight to supported patients before resampling.
             contributions = [p for p, valid_p in zip(patients,valid) if valid_p]
             macro_point = safe_divide(full @ np.nan_to_num(values), full @ valid)[0]
             point[model]["patient_macro",key] = named_finite(macro_point)
@@ -401,6 +416,7 @@ def distribution_statistics(cohort, symbols, out):
             patient_counts.append({"partition":partition,"rank":rank,"patient_id":p,"n":totals[p],
                                    "n_abnormal":n,"abnormal_share_of_patient":n/totals[p],
                                    "share_of_cohort_abnormal":n/abn_total})
+    # Compare patient concentration by rank because the cohorts use different patients.
     k = max(map(len,rank_counts.values()))
     layouts = (
         ("binary_class",["normal","abnormal"],[dev_counts["N"],sum(dev_counts[s] for s in abnormal)],
@@ -427,6 +443,7 @@ def distribution_statistics(cohort, symbols, out):
 
 
 def standardized(cohort, dev, dc, tc, abnormal, out):
+    """Reweight subtype recall on the shared abnormal support of both cohorts."""
     support = [s for s in abnormal if dc[s] and tc[s]]
     dev_support, test_support = sum(dc[s] for s in support),sum(tc[s] for s in support)
     groups = group(cohort,"symbol")
@@ -442,6 +459,7 @@ def standardized(cohort, dev, dc, tc, abnormal, out):
             rd = sum(v["correct"] for v in pooled)/nd
             rt = sum(r[model][0] == 1 for r in groups[symbol])/tc[symbol]
             wd,wt=dc[symbol]/dev_support,tc[symbol]/test_support
+            # Average the two orders of changing subtype weights and recalls.
             row={"model":model,"symbol":symbol,"development_n":dc[symbol],"locked_n":tc[symbol],
                  "development_weight_common_support":wd,"locked_weight_common_support":wt,
                  "development_recall":rd,"locked_recall":rt,
@@ -468,6 +486,7 @@ def standardized(cohort, dev, dc, tc, abnormal, out):
 
 
 def comparisons(locked, out):
+    """Summarize cohort gaps and differences between fitted pipelines."""
     test = {row["model"]:row for row in locked}
     dev = read_json(STUDY / "comparison.json")
     profiles = read_json(STUDY / "efficiency.json")

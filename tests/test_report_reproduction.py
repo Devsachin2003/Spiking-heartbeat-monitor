@@ -44,6 +44,7 @@ def test_reported_development_metrics_and_paired_intervals():
 
 @pytest.fixture(scope="module")
 def report_tables(tmp_path_factory):
+    """Rebuild the report tables once in a fresh directory for comparison."""
     output = tmp_path_factory.mktemp("report") / "statistics"
     env = {**os.environ, "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"}
     subprocess.run(
@@ -102,6 +103,7 @@ def reserved_abnormal_beats():
 
 
 def test_beat_type_plot_values(report_tables, reserved_abnormal_beats):
+    """Check figure inputs against metrics computed directly from beat-level decisions."""
     named = ("A", "L", "R", "V", "a")
     labels = (*named, "Other")
     assert plots.BEAT_TYPES == labels

@@ -61,6 +61,7 @@ def model_legend(fig):
 
 
 def export(fig, output, name, svg=False):
+    """Omit export dates from vector metadata for reproducible comparisons."""
     for extension in ("png","pdf",*(("svg",) if svg else ())):
         file=output/f"{name}.{extension}"
         metadata = {"CreationDate": None, "ModDate": None} if extension == "pdf" else (
@@ -112,6 +113,7 @@ def locked_performance(root,out):
 
 
 def confusion(root,out):
+    """Use shared color scales for raw counts and fractions within true classes."""
     records={r["model"]:r for r in read(root,"locked_metrics.csv")}
     mats=[np.array([int(records[m][key]) for key in ("tn","fp","fn","tp")]).reshape(2,2) for m in MODELS]
     peak=max(matrix.max() for matrix in mats)
@@ -189,6 +191,7 @@ def distribution(root,out):
 
 
 def performance_heatmap(root,out,filename,identity,score,name,title,support_col):
+    """Mark undefined subgroup scores separately from measured zeros."""
     rows=read(root,filename)
     ids=list(dict.fromkeys(r[identity] for r in rows))
     lookup={(r[identity],r["model"]):r for r in rows}
@@ -278,6 +281,7 @@ def probabilities(root,out):
 
 
 def roc_precision_recall(root,out):
+    """Show score rankings alongside the saved operating points."""
     curves=read(root,"roc_pr_curves.csv")
     point={r["model"]:r for r in read(root,"locked_metrics.csv")}
     fig,axes=figure(1,2,figsize=(11.7,6),title="Discrimination across thresholds and frozen operating points")
@@ -381,7 +385,7 @@ def computation(root,out):
 
 
 def beat_type_plot_data(root):
-    """Return cohort shares and test recall in the displayed beat-type order."""
+    """Return abnormal composition and recall with NaN for unsupported subtypes."""
     abnormal = {row["category"]: row for row in read(root, "distribution_categories.csv")
                 if row["distribution"] == "abnormal_subtypes"}
     named = BEAT_TYPES[:-1]

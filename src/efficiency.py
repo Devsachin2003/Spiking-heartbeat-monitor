@@ -15,7 +15,11 @@ from .models.options import DEFAULT, input_encoder, uses_rhythm
 
 
 def compute_cost(variant, input_mean, hidden1_mean, hidden2_mean, options=DEFAULT):
-    """Count per-beat dense work and optionally event-based first projections."""
+    """Count inference operations per beat under dense and idealized event models.
+
+    Event additions assume one addition per outgoing weight of an emitted
+    binary spike. GPU latency comes from a separate timing run. Energy was unmeasured.
+    """
     rhythm = uses_rhythm(variant, options)
     if variant.startswith("ann"):
         arch = options.ann_architecture
@@ -36,6 +40,7 @@ def compute_cost(variant, input_mean, hidden1_mean, hidden2_mean, options=DEFAUL
     analog = input_encoder(variant, options) == "current"
     repeated = variant == "snn_bins_repeated"
     steps = simulation_steps(options)
+    # Both hidden layers update every step. The dense readout runs once on the bin rates.
     return {
         "simulation_steps": steps,
         "temporal_reduction_adds": steps if options.time_steps is not None else WINDOW - steps,
@@ -57,6 +62,7 @@ def compute_cost(variant, input_mean, hidden1_mean, hidden2_mean, options=DEFAUL
 
 
 def report_activity(model, variant, x, inputs, labels, indices, sums, options=DEFAULT):
+    """Summarize activity by class and probe firing in the absence of input."""
     if sums is None:
         return {"analytical_cost": compute_cost(variant, 0, 0, 0, options)}
     subset = inputs[indices]
@@ -132,6 +138,7 @@ def profile_inference(model, variant, options, raw, inputs, rr):
 
 
 def measure(call, beats, *, cuda=True, warmup=2, repeats=7):
+    """Time warmed calls and record CUDA allocations above the resident baseline."""
     for _ in range(warmup):
         call()
     if cuda:
@@ -143,6 +150,7 @@ def measure(call, beats, *, cuda=True, warmup=2, repeats=7):
         start = perf_counter()
         call()
         if cuda:
+            # Synchronize so wall time includes completed GPU work.
             torch.cuda.synchronize()
         elapsed.append((perf_counter() - start) * 1000)
     median = float(np.median(elapsed))
@@ -160,7 +168,11 @@ def measure(call, beats, *, cuda=True, warmup=2, repeats=7):
 
 @torch.no_grad()
 def profile_matched(model, config, options, windows, labels):
-    """Measure inference and spike activity on a shared 128-beat development cohort."""
+    """Profile batches of 1 and 128 from the common development cohort.
+
+    End-to-end timing includes CPU preprocessing, transfers, encoding, and forward.
+    Isolated stages show how much work falls outside the classifier.
+    """
     variant, norm = config["variant"], config["normalization"]
     measurements = {}
     for size in (1, 128):

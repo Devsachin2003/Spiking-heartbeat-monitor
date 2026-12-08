@@ -13,6 +13,7 @@ SUBTYPES = sorted(NORMAL_SYMBOLS | ABNORMAL_SYMBOLS)
 
 
 def load_development(data_dir):
+    """Validate the official manifest and load its train and validation windows."""
     check_split()
     path = Path(data_dir) / "processed/v1_full"
     manifest = pd.read_csv(path / "manifest.csv", dtype={"record_id": int})
@@ -65,6 +66,7 @@ def rr_intervals(samples, recent=5):
 
 
 def load_rr(rows, data_dir):
+    """Match retained beats to RR features built from the full QRS sequence."""
     import wfdb
     from wfdb.io.annotation import is_qrs
 
@@ -78,17 +80,20 @@ def load_rr(rows, data_dir):
         positions = pd.Index(samples).get_indexer(group.sample_index)
         if (positions < 0).any():
             raise ValueError(f"Retained beat missing from QRS annotations in record {record}.")
+        # QRS beats excluded from classification still contribute to rhythm history.
         features[group.index] = rr_intervals(samples)[positions]
     return features
 
 
 def apply_rhythm_scaling(rr, mean, std):
+    """Scale three RR features and append two indicators for missing history."""
     missing = np.isnan(rr[:, :2])
     values = np.nan_to_num((rr - mean) / std, nan=0.0)
     return torch.from_numpy(np.column_stack([values, missing]).astype(np.float32))
 
 
 def prepare_fold(rows, windows, val_records, rr=None, preprocessing="global"):
+    """Fit waveform and optional rhythm scaling on the validation complement."""
     val = rows.record_id.isin(val_records).to_numpy()
     standardized, norm = transform_windows(windows, ~val, preprocessing)
     x = torch.from_numpy(standardized).unsqueeze(1)

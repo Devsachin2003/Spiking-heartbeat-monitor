@@ -130,5 +130,6 @@ def test_external_checkpoint_rejects_training_validation_overlap(tmp_path):
         "fit_records": SPLITS["train"] + SPLITS["val"],
     })
     save_json(tmp_path / "summary.json", {"checkpoint_sha256": config["checkpoint_sha256"]})
+    # The overlapping fit records must be rejected before a weight file is needed.
     with pytest.raises(ValueError, match="Training run does not match"):
         load_trained_fold(tmp_path, name, fold=0, seed=42)

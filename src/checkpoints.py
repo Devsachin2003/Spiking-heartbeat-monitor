@@ -65,6 +65,7 @@ def trial_catalog():
 
 
 def trial_settings(config):
+    """Recover settings from either descriptive or structured trial metadata."""
     variant = config["variant"]
     architecture = config["architecture"]
     model = ({} if _uses_legacy_defaults(variant, architecture) else
@@ -99,6 +100,7 @@ def _load(path, metadata, config, settings, device):
 
 
 def load_principal(name, device="cpu"):
+    """Load a full-development fit after checking its recipe and cohort."""
     entry = read_json(FITS / "manifest.json")[name]
     recipe_path = ROOT / entry["recipe"]
     config = entry["config"]
@@ -152,7 +154,7 @@ def load_fold(name, fold, seed, device="cpu"):
 
 
 def load_trained_fold(directory, name, fold, seed, device="cpu"):
-    """Load a named run made by the submitted trainer for this patient split."""
+    """Require a new fold fit to have used exactly the training complement."""
     config = read_json(directory / "config.json")
     metadata = read_json(directory / "summary.json")
     protocol = read_json(PROTOCOL_PATH)
