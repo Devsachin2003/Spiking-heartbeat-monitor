@@ -82,4 +82,4 @@ The analysis retains the saved argmax decisions. ROC-AUC and average precision g
 | 2. Class prevalence and abnormal subtypes | `figure_04_distribution_shift.pdf` |
 | 3. ROC and precision–recall | `figure_08_roc_and_precision_recall.pdf` |
 
-The figure command also generates the supplementary plots. The PDF is the submitted report. The repository reproduces its three figures and supporting tables. [Final report](CS525%20Report.pdf)
+The same command generates all 12 research figures. The compact beat-type composition and recall figure (`figure_11_beat_type_shift_and_recall`) and the patient recall figure (`figure_12_patient_recall_by_support`) are available as PDF, PNG, and SVG. The PDF below is the submitted report. The repository reproduces its three figures and supporting tables. [Final report](CS525%20Report.pdf)

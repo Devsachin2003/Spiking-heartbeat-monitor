@@ -1,6 +1,8 @@
 """Reproduce report statistics using only the submitted numerical evidence."""
 
+from collections import Counter
 import csv
+import gzip
 import json
 import math
 import os
@@ -8,8 +10,10 @@ from pathlib import Path
 import subprocess
 import sys
 
+import numpy as np
 import pytest
 
+from src import statistical_figures as plots
 from src.verification import verify_evidence
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -89,3 +93,94 @@ def test_reserved_cohort_and_bootstrap_parameters(report_tables):
     checks = evidence["saved_prediction_checks"]
     assert set(checks) == {"original_ann", "original_snn", "optimized_ann", "accuracy_snn", "efficiency_snn"}
     assert all(row["aligned_beats"] == 20224 for row in checks.values())
+
+
+@pytest.fixture(scope="module")
+def reserved_abnormal_beats():
+    with gzip.open(EVIDENCE / "locked_predictions.csv.gz", "rt", encoding="utf-8", newline="") as handle:
+        return [row for row in csv.DictReader(handle) if row["y_true"] == "1"]
+
+
+def test_beat_type_plot_values(report_tables, reserved_abnormal_beats):
+    named = ("A", "L", "R", "V", "a")
+    labels = (*named, "Other")
+    assert plots.BEAT_TYPES == labels
+
+    def category(symbol):
+        return symbol if symbol in named else "Other"
+
+    development = Counter()
+    with (EVIDENCE / "development_patient_subtypes.csv").open(encoding="utf-8", newline="") as handle:
+        for row in csv.DictReader(handle):
+            if row["symbol"] != "N":
+                development[category(row["symbol"])] += int(row["n"])
+    reserved = Counter(category(row["symbol"]) for row in reserved_abnormal_beats)
+    assert (sum(development.values()), sum(reserved.values())) == (23626, 2537)
+    assert (development["A"], development["a"], reserved["A"], reserved["a"]) == (1054, 6, 1492, 144)
+    assert (development["Other"], reserved["Other"]) == (1211, 27)
+
+    shares, recall = plots.beat_type_plot_data(report_tables)
+    np.testing.assert_allclose(shares.sum(axis=0), [1, 1], rtol=0, atol=1e-15)
+    for i, label in enumerate(labels):
+        assert shares[i].tolist() == [development[label] / 23626, reserved[label] / 2537]
+        for j, model in enumerate(plots.PRINCIPAL):
+            hits = sum(int(row[f"{model}_y_pred"]) for row in reserved_abnormal_beats
+                       if category(row["symbol"]) == label)
+            if reserved[label]:
+                assert recall[i, j] == hits / reserved[label]
+            else:
+                assert np.isnan(recall[i, j])
+    assert np.isnan(recall[labels.index("L")]).all()
+    assert recall[labels.index("R"), 1:].tolist() == [0, 0]
+
+
+def test_patient_plot_values(report_tables, reserved_abnormal_beats):
+    support, hits = Counter(), Counter()
+    for row in reserved_abnormal_beats:
+        record = row["record_id"]
+        patient = "201+202" if record in {"201", "202"} else record
+        assert row["patient_id"] == patient
+        support[patient] += 1
+        for model in plots.PRINCIPAL:
+            hits[patient, model] += int(row[f"{model}_y_pred"])
+    patients, displayed_counts, recall = plots.patient_plot_data(report_tables)
+    assert patients == ["232", "201+202", "210", "219", "100", "113", "103", "121", "117"]
+    assert displayed_counts == [support[patient] for patient in patients]
+    assert displayed_counts == sorted(displayed_counts, reverse=True)
+    assert sum(displayed_counts) == 2537 and support["201+202"] == 413
+    for i, patient in enumerate(patients):
+        for j, model in enumerate(plots.PRINCIPAL):
+            assert recall[i, j] == hits[patient, model] / support[patient]
+
+
+def test_compact_figure_exports(report_tables, tmp_path, monkeypatch):
+    export = plots.export
+
+    def verify_plot(fig, output, name, svg=False):
+        assert fig.get_figwidth() == 6.4
+        if len(fig.axes) == 2:
+            composition, recall_axis = fig.axes
+            shares, recall = plots.beat_type_plot_data(report_tables)
+            for bars, values in zip(composition.containers, shares.T):
+                np.testing.assert_array_equal([bar.get_width() for bar in bars], values)
+            assert [label.get_text() for label in composition.get_yticklabels()] == list(plots.BEAT_TYPES)
+            assert [label.get_text() for label in recall_axis.texts] == ["No test beats"]
+        else:
+            (recall_axis,) = fig.axes
+            patients, support, recall = plots.patient_plot_data(report_tables)
+            assert [label.get_text() for label in recall_axis.get_yticklabels()] == [
+                f"{patient}  (n={count:,})" for patient, count in zip(patients, support)
+            ]
+        assert len(recall_axis.lines) == len(plots.PRINCIPAL)
+        for line, values in zip(recall_axis.lines, recall.T):
+            np.testing.assert_array_equal(line.get_xdata(), values)
+        assert len({line.get_marker() for line in recall_axis.lines}) == 3
+        assert len({tuple(line.get_ydata()) for line in recall_axis.lines}) == 3
+
+        export(fig, output, name, svg)
+        for suffix in ("pdf", "png", "svg"):
+            assert (output / f"{name}.{suffix}").stat().st_size > 0
+
+    monkeypatch.setattr(plots, "export", verify_plot)
+    plots.beat_type_shift_and_recall(report_tables, tmp_path)
+    plots.patient_recall_by_support(report_tables, tmp_path)

@@ -30,6 +30,7 @@ matplotlib.rcParams.update({
 })
 LABELS = {"balanced_accuracy":"Balanced accuracy", "abnormal_recall":"Abnormal recall",
           "abnormal_f1":"Abnormal F1", "specificity":"Specificity"}
+BEAT_TYPES = ("A", "L", "R", "V", "a", "Other")
 
 
 def read(root, name):
@@ -379,6 +380,96 @@ def computation(root,out):
     export(fig,out,"figure_10_computational_efficiency",True)
 
 
+def beat_type_plot_data(root):
+    """Return cohort shares and test recall in the displayed beat-type order."""
+    abnormal = {row["category"]: row for row in read(root, "distribution_categories.csv")
+                if row["distribution"] == "abnormal_subtypes"}
+    named = BEAT_TYPES[:-1]
+    categories = [(symbol,) for symbol in named] + [sorted(abnormal.keys() - set(named))]
+    counts = np.array([
+        [sum(int(abnormal[symbol][field]) for symbol in symbols)
+         for field in ("development_n", "locked_n")]
+        for symbols in categories
+    ])
+    true_positives = {(row["symbol"], row["model"]): int(row["tp"])
+                      for row in read(root, "subtype_metrics.csv")}
+    # Pool correct classifications and support before calculating recall.
+    recall = np.array([
+        [sum(true_positives[symbol, model] for symbol in symbols) / support if support else np.nan
+         for model in PRINCIPAL]
+        for symbols, support in zip(categories, counts[:, 1])
+    ])
+    return counts / counts.sum(axis=0), recall
+
+
+def patient_plot_data(root):
+    """Return grouped patient IDs, abnormal support, and model-specific recall."""
+    rows = read(root, "patient_metrics.csv")
+    support = {row["patient_id"]: int(row["true_abnormal"]) for row in rows}
+    patients = sorted(support, key=lambda patient: (-support[patient], patient))
+    scores = {(row["patient_id"], row["model"]): val(row["abnormal_recall"]) for row in rows}
+    recall = np.array([[scores[patient, model] for model in PRINCIPAL] for patient in patients])
+    return patients, [support[patient] for patient in patients], recall
+
+
+def recall_dots(ax, positions, recall):
+    """Separate models vertically so equal recall values remain visible."""
+    for i, (model, offset) in enumerate(zip(PRINCIPAL, (-.30, 0, .30))):
+        ax.plot(recall[:, i], positions + offset, linestyle="none", marker=MARKERS[model],
+                markersize=4.6, color=COLORS[model], markeredgecolor=INK, markeredgewidth=.4,
+                label=NAMES[model])
+    for row in positions[np.isnan(recall).all(axis=1)]:
+        ax.text(.5, row, "No test beats", transform=ax.get_yaxis_transform(),
+                ha="center", va="center", fontsize=8, color=INK)
+    # Visual padding keeps the 0% and 100% markers away from the spines.
+    ticks(ax, limit=(-.025, 1.025))
+    ax.spines["left"].set_visible(False)
+    ax.set_xticks(np.linspace(0, 1, 6))
+    ax.tick_params(axis="y", length=0)
+
+
+def beat_type_shift_and_recall(root, out):
+    shares, recall = beat_type_plot_data(root)
+    fig, (left, right) = plt.subplots(1, 2, figsize=(6.4, 2.65), sharey=True,
+                                      layout="constrained", gridspec_kw={"wspace": .10})
+    positions = np.arange(len(BEAT_TYPES))
+    for column, (label, color, offset) in enumerate(
+        (("Development", DEV, -.18), ("Reserved test", TEST, .18))
+    ):
+        left.barh(positions + offset, shares[:, column], height=.31, color=color, label=label)
+    steps = int(np.ceil(shares.max() * 5))
+    upper = steps / 5
+    ticks(left, limit=(0, upper))
+    left.set_xticks(np.linspace(0, upper, steps + 1))
+    left.set_yticks(positions, BEAT_TYPES)
+    left.set_ylim(len(positions) - .5, -.5)
+    left.set_title("A  Beat-type composition", loc="left", fontsize=10)
+    left.set_xlabel("Share of abnormal beats")
+    left.tick_params(axis="y", length=0)
+
+    recall_dots(right, positions, recall)
+    right.set_title("B  Reserved-test recall", loc="left", fontsize=10)
+    right.set_xlabel("Abnormal recall")
+    left_handles, left_labels = left.get_legend_handles_labels()
+    right_handles, right_labels = right.get_legend_handles_labels()
+    fig.legend(left_handles + right_handles, left_labels + right_labels, loc="outside lower center",
+               ncol=5, fontsize=8, handlelength=1.3, columnspacing=1.15)
+    export(fig, out, "figure_11_beat_type_shift_and_recall", svg=True)
+
+
+def patient_recall_by_support(root, out):
+    patients, support, recall = patient_plot_data(root)
+    fig, ax = plt.subplots(figsize=(6.4, 3.15), layout="constrained")
+    positions = np.arange(len(patients))
+    recall_dots(ax, positions, recall)
+    ax.set_yticks(positions, [f"{patient}  (n={count:,})" for patient, count in zip(patients, support)])
+    ax.set_ylim(len(positions) - .5, -.5)
+    ax.set_xlabel("Reserved-test abnormal recall")
+    ax.set_ylabel("Patient (abnormal beats)")
+    fig.legend(loc="outside lower center", ncol=3, fontsize=8, handlelength=1.3)
+    export(fig, out, "figure_12_patient_recall_by_support", svg=True)
+
+
 def val(text):
     return float(text) if text else np.nan
 
@@ -403,7 +494,9 @@ def main():
     roc_precision_recall(root,out)
     sensitivity(root,out)
     computation(root,out)
-    print("Rendered ten figures as high-resolution PNG and vector PDF, with selected SVGs.")
+    beat_type_shift_and_recall(root,out)
+    patient_recall_by_support(root,out)
+    print("Rendered twelve figures as high-resolution PNG and vector PDF, with selected SVGs.")
 
 
 if __name__=="__main__":
